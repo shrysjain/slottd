@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { ArrowLeft, ArrowRight, Compass, Upload, ChevronRight, CircleHelp, CircleUser, Clapperboard, Equal,
   ListOrdered, Music2, Plus, Search, Shuffle, SkipForward, Tv, Undo2, X,
   Trash2, RotateCcw, HardDrive, Bookmark, ExternalLink, ChevronDown, ListChecks, Share2 } from 'lucide-react'
@@ -177,7 +177,8 @@ function Library({ tab }: { tab: Medium }) {
     change(back.repairing ? undo(s) : unconfirm(list, back.pair!))
     setCheck(back)
   }
-  useEffect(() => {
+  // Runs before the screen is drawn, so there is no blank frame between pairs.
+  useLayoutEffect(() => {
     if (!check || check.over || mode === 'compare') return
     if (mode !== 'list' || paused) return setCheck(undefined)
     if (check.repairing) {
@@ -228,7 +229,8 @@ function Library({ tab }: { tab: Medium }) {
     window.addEventListener('keydown', keydown)
     return () => window.removeEventListener('keydown', keydown)
   }, [modal])
-  useEffect(() => {
+  // Keys must follow the pair on screen, never the previous one.
+  useLayoutEffect(() => {
     if (mode !== 'compare' || modal || !round?.pending.length) return
     const keydown = (event: KeyboardEvent) => {
       if (event.repeat || event.metaKey || event.ctrlKey || event.altKey) return
@@ -244,7 +246,7 @@ function Library({ tab }: { tab: Medium }) {
     window.addEventListener('keydown', keydown)
     return () => window.removeEventListener('keydown', keydown)
   }, [s, modal])
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (mode !== 'list' || modal || !check?.pair || check.over) return
     const { upper, lower, reversed } = check.pair
     const keydown = (event: KeyboardEvent) => {
