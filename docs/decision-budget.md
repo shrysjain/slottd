@@ -11,6 +11,12 @@ Suppose the three movies are *Arrival*, *Parasite* and *Moonlight*. Start with t
 
 For each possible winner of the first pair, one path ends in two answers and two paths end in three. Together those are all six possible strict orders. With a randomly ordered input and a consistent strict preference, the mean is 8/3 answers. Do not market that number as a real completion time. Finding and selecting the works also costs effort.
 
+## Varying the opponent
+
+The figures below split at the exact middle. The app now deliberately does not, because every new title would open against the same film, then the same film a quarter of the way in. [The ranking module](../src/ranking.ts) instead picks from the middle third of the open positions, favoring titles that have not appeared lately. Placement works the same way.
+
+Only the first question may cost an extra comparison, so the maximum for one more title is one above the last column below. In a simulation of 3,000 random placements at each size, the average rose from 4.48 to 4.49 questions for 20 titles, 6.73 to 6.76 for 100 and 8.98 to 9.09 for 500. With 100 titles, 34 different ones served as the opening opponent instead of one.
+
 ## Starting from scratch versus adding one
 
 A decision with two possible answers supplies at most one bit. There are n! strict orders. A comparison-only method therefore needs at least ceil(log₂(n!)) decisions in the worst case to identify an arbitrary strict order. See the [MIT decision-tree argument](https://live.ocw.mit.edu/courses/6-006-introduction-to-algorithms-spring-2020/cda4cc0c0e626bfbd30bc15fb78c3994_MIT6_006S20_r05.pdf). An exact lower bound need not be attainable.

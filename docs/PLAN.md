@@ -52,7 +52,7 @@ If *Parasite* had beaten *Moonlight*, two decisions would have been enough. Give
 
 ## 3 · Ranking decision
 
-Use **binary insertion** within each person's list for a single medium. Compare a new work near the middle, then narrow the remaining positions. Keep the existing works in their relative order. Offer a break after three answered questions on larger lists and an exit at any time. Three answers never guarantee an exact place in a large library.
+Use **binary insertion** within each person's list for a single medium. Compare a new work with one from the middle third, varied so the same titles do not open every placement, then narrow the remaining positions. Keep the existing works in their relative order. Offer a break after three answered questions on larger lists and an exit at any time. Three answers never guarantee an exact place in a large library.
 
 | Option | Decision |
 |---|---|
@@ -64,7 +64,7 @@ Use **binary insertion** within each person's list for a single medium. Compare 
 
 **Fairness here means control over the inputs.** Keep popularity in the picker. Randomize sides and first pairs. Never use imported stars, completion frequency or someone else's preferences to fill gaps. A tie creates a shared place, displayed as 1, 2, 2, 4. A skip leaves both works unchanged. Give tied groups a clear identity and a split action. Show a direct choice separately from a relation inferred through other works. Avoid decimal scores, percentiles and invented confidence percentages.
 
-For 20 ranked works, the next placement needs at most five decisive choices. For 100 it needs at most seven. See the [worked examples and error analysis](decision-budget.md) and [model research](research/ranking.md). A person may genuinely disagree with their past self. Replacing an opinion should be as easy as adding a new one.
+For 20 ranked works, the next placement needs at most six decisive choices, usually four or five. For 100 it needs at most eight, usually about seven. See the [worked examples and error analysis](decision-budget.md) and [model research](research/ranking.md). A person may genuinely disagree with their past self. Replacing an opinion should be as easy as adding a new one.
 
 ## 4 · A design that belongs to the product
 

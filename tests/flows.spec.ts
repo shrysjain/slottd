@@ -48,6 +48,34 @@ test('undo restores the pair, then equal ranks place all three works', async ({ 
   await expect(page.locator('.rank-row')).toHaveCount(3)
 })
 
+test('a long list does not open every placement with the same title', async ({ page }) => {
+  await page.goto('/')
+  const ids = await page.evaluate(async () => {
+    const { movies } = await import('/src/screen.ts' as string)
+    const ids = movies.slice(0, 40).map((w: { id: string }) => w.id)
+    localStorage.setItem('slottd.v1.movies', JSON.stringify({ groups: ids.slice(0, 30).map((id: string) => [id]),
+      unranked: ids.slice(30), decisions: [], picks: [], mode: 'list', custom: [] }))
+    return ids
+  })
+  await page.reload()
+  const openers = new Set<string>()
+  for (let n = 0; n < 6; n++) {
+    const added = await page.locator('.queue .title').innerText()
+    await page.getByRole('button', { name: 'Rank next' }).click()
+    const titles = await page.locator('.choice .title').allTextContents()
+    openers.add(titles.find(title => title !== added)!)
+    const limit = Number((await page.getByText(/Up to \d+ comparisons left/).innerText()).match(/\d+/)![0])
+    let asked = 0
+    while (await page.locator('.choice').count()) {
+      await page.locator('.choice').first().click()
+      asked++
+    }
+    expect(asked).toBeLessThanOrEqual(limit)
+  }
+  expect(ids).toHaveLength(40)
+  expect(openers.size).toBeGreaterThanOrEqual(3)
+})
+
 test('skipping leaves an unfinished placement', async ({ page }) => {
   await startComparison(page)
   await page.locator('.choice').first().click()

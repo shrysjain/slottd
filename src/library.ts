@@ -25,7 +25,7 @@ export const empty: Shelf = {
 
 export function begin(s: Shelf, ids: string[]): Shelf {
   const groups = ids.reduce(without, s.groups)
-  const initial = start(groups, ids)
+  const initial = start(groups, ids, s.decisions)
   return {
     ...s, mode: initial.pending.length ? 'compare' : 'list',
     session: { ids, steps: [initial], origin: s.mode === 'pick' ? 'pick' : 'list' },
@@ -35,7 +35,7 @@ export function begin(s: Shelf, ids: string[]): Shelf {
 export function choose(s: Shelf, vote: Vote): Shelf {
   if (!s.session) return s
   const { steps } = s.session
-  const next = answer(steps.at(-1)!, vote)
+  const next = answer(steps.at(-1)!, vote, s.decisions)
   return {
     ...s, mode: next.pending.length ? 'compare' : 'list',
     session: { ...s.session, steps: [...steps, next] },

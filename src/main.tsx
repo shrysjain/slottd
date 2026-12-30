@@ -18,7 +18,7 @@ import { accountsEnabled, useAccount } from './account'
 import { AccountPanel, ConflictPanel, syncText } from './AccountPanel'
 import { onShelfChange, readShelf, writeShelf } from './store'
 import { begin, cancel, choose, empty, postpone, remove, resolved, undo, type Shelf } from './library'
-import { pivot, type Vote } from './ranking'
+import { pivot, remaining, type Vote } from './ranking'
 import type { Work } from './types'
 import './style.css'
 
@@ -311,8 +311,7 @@ function Library({ tab }: { tab: Medium }) {
     const group = round.groups[pivot(round)]
     const pair = [[round.pending[0]], group]
     if (round.reversed) pair.reverse()
-    const budget = Math.ceil(Math.log2(round.high - round.low + 1)) +
-      round.pending.slice(1).reduce((sum, _, i) => sum + Math.ceil(Math.log2(round.groups.length + i + 2)), 0)
+    const budget = remaining(round)
     const hint = round.omitted.length ? 'Skipped. Try this pair instead.' :
       budget === 1 ? 'One last comparison.' : 'Up to ' + budget + ' comparisons left.'
     const vote = (v: Vote) => change(choose(s, v))
