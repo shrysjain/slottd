@@ -2,11 +2,13 @@ import { useEffect, useRef } from 'react'
 import { ArrowUp, Bookmark, BookmarkCheck, Check, ChevronDown, Plus, Upload } from 'lucide-react'
 import { Art } from './Art'
 import { filterCatalog, type BrowseState, type Scope } from './browse'
+import type { Live } from './live'
 import type { Work } from './types'
 
 interface CatalogProps {
   all: Work[]
   name: string
+  live: Live
   filters: BrowseState
   update: (next: Partial<BrowseState>) => void
   saved: Set<string>
@@ -21,15 +23,23 @@ interface CatalogProps {
   paused: boolean
 }
 
-export function Catalog({ all, name, filters, update, saved, imported, ranks, picks, toggle,
+export function Catalog({ all, name, live, filters, update, saved, imported, ranks, picks, toggle,
   bookmark, details, openImport, manual, paused }: CatalogProps) {
   const { scope, genre, decade, limit } = filters
-  const matches = filterCatalog(all, filters, saved, imported, ranks)
+  const local = filterCatalog(all, filters, saved, imported, ranks)
+  // Built-in matches show at once. Online ones join after them, so nothing
+  // already on screen moves.
+  const shown = new Set(local.map(w => w.id))
+  const matches = [...local, ...filterCatalog(live.works, { ...filters, query: '', shuffle: 0, scope: 'popular' }, saved, imported, new Map())
+    .filter(w => !shown.has(w.id))]
   const genres = [...new Set(all.flatMap(w => w.genres ?? []))].sort()
   const decades = [...new Set(all.filter(w => w.year).map(w => Math.floor(w.year / 10) * 10))].sort((a,b) => b-a)
   const more = useRef<HTMLButtonElement>(null)
-  const canLoad = limit < matches.length
-  const nextPage = () => update({limit: limit + 24})
+  const canLoad = limit < matches.length || live.more
+  const nextPage = () => {
+    if (limit + 24 > matches.length) live.next()
+    if (limit < matches.length) update({limit: limit + 24})
+  }
   useEffect(() => {
     if (!more.current || !canLoad || !('IntersectionObserver' in window)) return
     const observer = new IntersectionObserver(entries => {
@@ -37,7 +47,7 @@ export function Catalog({ all, name, filters, update, saved, imported, ranks, pi
     }, {rootMargin: '300px'})
     observer.observe(more.current)
     return () => observer.disconnect()
-  }, [filters, canLoad])
+  }, [filters, canLoad, matches.length, live.status])
 
   return <>
     <div className="filters">
@@ -60,7 +70,7 @@ export function Catalog({ all, name, filters, update, saved, imported, ranks, pi
           {decades.map(d => <option value={d} key={d}>{d}s</option>)}
         </select><ChevronDown size={15}/>
       </label>
-      <span className="total" role="status">{matches.length.toLocaleString()} {name}{matches.length !== 1 && 's'}</span>
+      <span className="total" role="status">{matches.length.toLocaleString()}{live.more && '+'} {name}{(matches.length !== 1 || live.more) && 's'}</span>
       <div className="extras">
         {openImport && <button className="text" onClick={openImport}><Upload size={16}/>Import Letterboxd</button>}
         <button className="text" onClick={manual}><Plus size={17}/>Add manually</button>
@@ -91,9 +101,12 @@ export function Catalog({ all, name, filters, update, saved, imported, ranks, pi
         </div>
       })}
     </section>
+    {live.status === 'loading' && <p className="online" role="status">Searching {name === 'album' ? 'MusicBrainz' : 'TMDB'}…</p>}
+    {live.status === 'failed' && <p className="online" role="status">Online search didn’t respond.
+      <button className="text" onClick={live.retry}>Try again</button></p>}
     {canLoad ? <button className="outline more" ref={more} onClick={nextPage}>Show more {name}s <ChevronDown size={16}/></button> :
-      <div className="manual">
-        {!matches.length && <p>{scope === 'saved' && !saved.size ? 'Bookmark titles to save them here.' : 'No matches with these filters.'}</p>}
+      live.status !== 'loading' && <div className="manual">
+        {!matches.length && live.status !== 'failed' && <p>{scope === 'saved' && !saved.size ? 'Bookmark titles to save them here.' : 'No matches with these filters.'}</p>}
         <button onClick={() => {
           update({scope:'popular', genre:'', decade:'', query:'', shuffle:0})
           window.scrollTo(0,0)

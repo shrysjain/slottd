@@ -1,6 +1,7 @@
 import { empty, resolved, type Shelf } from './library.ts'
 import type { Decision } from './ranking.ts'
 import type { Work } from './types.ts'
+import { isLive, sourceOf, trustedImage } from './identity.ts'
 
 export const tabs = ['movies', 'shows', 'music'] as const
 export type Tab = typeof tabs[number]
@@ -35,12 +36,17 @@ function id(value: unknown) {
 }
 
 // Rebuild each record field by field. Files come from outside the app, so
-// nothing unknown is kept, including image or link addresses on custom titles.
+// nothing unknown is kept. Image and link addresses are rebuilt or checked.
 export function cleanShelf(value: unknown): Shelf {
   if (!isObject(value)) throw bad()
   const custom = array(value.custom, (w): Work => {
     if (!isObject(w) || !Number.isInteger(w.year)) throw bad()
-    return { id: id(w.id), title: id(w.title), creator: text(w.creator), year: w.year as number, image: '', source: '' }
+    const key = id(w.id)
+    return {
+      id: key, title: id(w.title), creator: text(w.creator), year: w.year as number,
+      image: trustedImage(key, w.image), source: sourceOf(key),
+      ...(isLive(key) && Array.isArray(w.genres) && { genres: array(w.genres, text).slice(0, 12) }),
+    }
   })
   const groups = array(value.groups, g => array(g, id)).filter(g => g.length)
   const unranked = array(value.unranked, id)

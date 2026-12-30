@@ -1,14 +1,15 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { ArrowLeft, ArrowRight, Compass, Upload, ChevronRight, CircleHelp, CircleUser, Clapperboard, Equal,
   ListOrdered, Music2, Plus, Search, Shuffle, SkipForward, Tv, Undo2, X,
   Trash2, RotateCcw, HardDrive, Bookmark, ExternalLink } from 'lucide-react'
 import { createRoot } from 'react-dom/client'
 import { movies, shows } from './screen'
-import { movieExtras, showExtras, starterGenres } from './screenExtras'
 import { Art } from './Art'
 import { Catalog } from './Catalog'
 import { ImportMovies } from './ImportMovies'
 import { defaultBrowse, fold, notes, type BrowseState } from './browse'
+import { found, useLiveSearch } from './live'
+import { indexWorks, isLive } from './identity'
 import { albums } from './albums'
 import { albumExtras } from './albumExtras'
 import { Backup } from './BackupPanel'
@@ -21,13 +22,9 @@ import { pivot, type Vote } from './ranking'
 import type { Work } from './types'
 import './style.css'
 
-function expand(starters: Work[], extra: Work[]) {
-  return [...starters.map(w => ({...w, genres: starterGenres[w.id]})), ...extra]
-}
-
 const media = {
-  movies: { label: 'Movies', name: 'movie', icon: Clapperboard, works: expand(movies, movieExtras) },
-  shows: { label: 'Shows', name: 'show', icon: Tv, works: expand(shows, showExtras) },
+  movies: { label: 'Movies', name: 'movie', icon: Clapperboard, works: movies },
+  shows: { label: 'Shows', name: 'show', icon: Tv, works: shows },
   music: { label: 'Music', name: 'album', icon: Music2, works: [...albums, ...albumExtras] },
 }
 type Medium = keyof typeof media
@@ -91,11 +88,16 @@ function Library({ tab }: { tab: Medium }) {
   const heading = useRef<HTMLHeadingElement>(null)
   const [message, setMessage] = useState('')
   const [fresh, setFresh] = useState(false)
-  const all = [...s.custom.filter(w => !w.id.startsWith('lb-')), ...works, ...s.custom.filter(w => w.id.startsWith('lb-'))]
-  const byId = new Map(all.map(w => [w.id,w]))
+  // Titles someone typed in come first. Imported and searched ones go last.
+  const added = (w: Work) => w.id.startsWith('lb-') || isLive(w.id)
+  const builtIn = useMemo(() => indexWorks(works), [works])
+  const own = s.custom.filter(w => !builtIn.has(w.id))
+  const all = [...own.filter(w => !added(w)), ...works, ...own.filter(added)]
+  const byId = indexWorks(all)
   // A saved title can outlive its catalog entry. Keep its place and stay usable.
   const get = (id: string): Work => byId.get(id) ??
     { id, title: 'Unavailable title', year: 0, creator: '', image: '', source: '' }
+  const live = useLiveSearch(tab, s.mode === 'pick' && filters.scope === 'popular' ? query : '', byId)
   const { mode, session, picks } = s
   const list = resolved(s)
   const round = session?.steps.at(-1)
@@ -113,7 +115,19 @@ function Library({ tab }: { tab: Medium }) {
   const unranked = new Set(list.unranked)
   const close = () => setModal(undefined)
 
-  function change(next: Shelf, requireSave = false) {
+  // Save the details of searched titles this list uses, and drop unused ones.
+  function withDetails(next: Shelf): Shelf {
+    const used = new Set([...next.picks, ...next.unranked, ...next.groups.flat(), ...next.session?.ids ?? [],
+      ...next.imports?.map(item => item.id) ?? []])
+    const kept = next.custom.filter(w => !isLive(w.id) || used.has(w.id))
+    const known = new Set(kept.map(w => w.id))
+    const fresh = [...used].filter(id => isLive(id) && !known.has(id) && !builtIn.has(id) && found.has(id))
+    return fresh.length || kept.length < next.custom.length ?
+      { ...next, custom: [...kept, ...fresh.map(id => found.get(id)!)] } : next
+  }
+
+  function change(draft: Shelf, requireSave = false) {
+    const next = withDetails(draft)
     try {
       writeShelf(tab, next)
       setError(false)
@@ -260,7 +274,7 @@ function Library({ tab }: { tab: Medium }) {
               change(begin({ ...list, mode: 'list' }, [list.unranked[0]]))}>Start ranking <ArrowRight size={16}/></button>}
           </div>
         </div>}
-        <Catalog {...{name, all, filters, update, imported, ranks, picks, toggle, bookmark, paused}}
+        <Catalog {...{name, live, all, filters, update, imported, ranks, picks, toggle, bookmark, paused}}
           saved={unranked} details={setModal} manual={() => setModal('add')}
           openImport={tab === 'movies' && !paused ? () => setModal('import') : undefined}/>
       </main>
@@ -437,7 +451,7 @@ function Library({ tab }: { tab: Medium }) {
           }}><Trash2 size={17}/>Remove from list</button>
         </div>
       </>}
-      {w.source && <a className="credit" target="_blank" rel="noreferrer" href={w.source}>Artwork source<ExternalLink size={14}/></a>}
+      {w.source && <a className="credit" target="_blank" rel="noreferrer" href={w.source}>{w.source.includes('themoviedb') ? 'View on TMDB' : w.source.includes('musicbrainz') ? 'View on MusicBrainz' : 'Artwork source'}<ExternalLink size={14}/></a>}
     </Dialog>
   }
 
@@ -503,9 +517,15 @@ function Library({ tab }: { tab: Medium }) {
       <h3>Choose between two</h3>
       <p>Tap the one you prefer. Rank equally shares a place. Skip tries a different pair or saves a title for later.</p>
       <h3>Make it yours</h3>
-      <p>Tap a ranked title to see your decisions or place it again. New titles fit between existing ones. {signedIn ? 'Lists sync to your account.' : 'Lists stay in this browser.'} Additional artwork loads from external image providers.</p>
-      <button className="text" onClick={() => setModal('backup')}><HardDrive size={16}/>Back up or restore</button>
-      <button className="text danger" onClick={() => setModal('reset')}><Trash2 size={16}/>Reset this tab</button>
+      <p>Tap a ranked title to see your decisions or place it again. New titles fit between existing ones. {signedIn ? 'Lists sync to your account.' : 'Lists stay in this browser.'} Artwork loads from external image providers.</p>
+      <h3>Where titles come from</h3>
+      <div className="tmdb"><img src="/tmdb.svg" alt="TMDB" width={92} height={12}/>
+        <p>Movies and shows. This product uses the TMDB API but is not endorsed or certified by TMDB.</p></div>
+      <p>Albums come from MusicBrainz, with covers from the Cover Art Archive. ListenBrainz helps order search results.</p>
+      <div className="links">
+        <button className="text" onClick={() => setModal('backup')}><HardDrive size={16}/>Back up or restore</button>
+        <button className="text danger" onClick={() => setModal('reset')}><Trash2 size={16}/>Reset this tab</button>
+      </div>
     </Dialog>}
     {modal === 'reset' && <Dialog title={'Reset ' + media[tab].label + '?'} close={close}>
       <p>This clears your {name} picks, manual additions and rankings {signedIn ? 'here and in your account' : 'in this browser'}. Your other tabs stay as they are.</p>

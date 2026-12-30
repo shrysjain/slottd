@@ -1,98 +1,128 @@
-"""Refresh the private prototype's Cinemeta snapshot with Python 3.10+.
+"""Rebuild the movie and show catalog from TMDB with Python 3.10+.
 
 Usage: python3 scripts/screen_catalog.py
-Optional: --pages PATH reads local movie-0.json, movie-50.json, etc. for testing.
-Only aggregate catalog endpoints are used. Existing works are kept after newer
-ones to avoid orphaning saved personal rankings when popularity changes.
+Reads TMDB_READ_TOKEN from the environment or .env.local. Takes a few minutes.
+
+The result is the most-voted films and shows plus everything already in the
+snapshot, so saved rankings never lose a title. TMDB's terms do not allow data
+to be kept for longer than six months without a refresh, so rerun it before then.
 """
-import argparse
 import datetime
-import html
+import http.client
 import json
+import os
 import re
+import sys
 import time
+import urllib.error
+import urllib.parse
 import urllib.request
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-SRC = Path(__file__).resolve().parents[1] / "src"
-OUTPUT = SRC / "screenSnapshot.json"
-ENDPOINT = "https://v3-cinemeta.strem.io/catalog/{kind}/top"
+ROOT = Path(__file__).resolve().parents[1]
+OUTPUT = ROOT / "src/screenSnapshot.json"
 TODAY = datetime.date.today()
-# Starter films outside this snapshot's Popular results.
-STARTER_TAGS = {
-    "mtt6751668": ["Drama", "Thriller"],
-    "mtt2278388": ["Adventure", "Comedy", "Crime"],
-    "mtt1187043": ["Comedy", "Drama"],
-}
+PAGES = {"movie": 75, "tv": 45}  # 20 titles each
 
 
-def pages(kind, directory):
-    for offset in range(0, 1300, 50):
-        if directory:
-            page = (directory / f"{kind}-{offset}.json").read_bytes()
-        else:
-            time.sleep(0.5)
-            suffix = f"/skip={offset}.json" if offset else ".json"
-            url = ENDPOINT.format(kind=kind) + suffix
-            with urllib.request.urlopen(url, timeout=20) as response:
-                page = response.read()
-        yield from json.loads(page)["metas"]
+def read_token():
+    env = ROOT / ".env.local"
+    match = re.search(r"^TMDB_READ_TOKEN=(\S+)$", env.read_text(), re.M) if env.exists() else None
+    token = os.environ.get("TMDB_READ_TOKEN") or (match and match.group(1))
+    return token or sys.exit("Set TMDB_READ_TOKEN in .env.local first.")
 
 
-def clean(value):
-    return " ".join(html.unescape(value).split())
+TOKEN = read_token()
 
 
-def select(kind, directory, starters, starter_tags, old):
-    results = {}
-    for item in pages(kind, directory):
-        key = item.get("imdb_id") or ""
-        if not re.fullmatch(r"tt\d+", key) or item.get("type") != kind:
-            continue
-        uid = kind[0] + key
-        genres = item.get("genres") or []
-        if uid in starters:
-            if genres:
-                starter_tags[uid] = genres
-            continue
-        if uid in results or not genres or "Adult" in genres or "Short" in genres:
-            continue
-        title = clean(item.get("name") or "")
-        year = str(item.get("year") or "")[:4]
-        released = str(item.get("released") or "")[:10]
-        if not title or not year.isdigit() or not 1880 <= int(year) <= TODAY.year:
-            continue
-        # Keep released titles with nonempty public metadata. Ratings never
-        # determine a person's order and are not included in the snapshot.
-        if not item.get("poster") or not item.get("imdbRating") or not released or released > TODAY.isoformat():
-            continue
-        if kind == "movie" and not item.get("director"):
-            continue
-        names = item.get("director" if kind == "movie" else "writer") or []
-        credit = ", ".join(clean(s) for s in names)
-        results[uid] = dict(id=uid, title=title, year=int(year), creator=credit, genres=genres)
-    if len(results) < 900:
-        raise ValueError(f"Refusing a partial {kind} feed ({len(results)} rows)")
-    for work in old:
-        if work["id"] not in starters:
-            results.setdefault(work["id"], work)
-    return list(results.values())
+def get(path, **params):
+    url = "https://api.themoviedb.org/3" + path + "?" + urllib.parse.urlencode(params)
+    request = urllib.request.Request(url, headers={"Authorization": "Bearer " + TOKEN, "Accept": "application/json"})
+    for attempt in range(6):
+        try:
+            with urllib.request.urlopen(request, timeout=20) as response:
+                return json.load(response)
+        except urllib.error.HTTPError as error:
+            if error.code == 404:
+                return None
+            if error.code != 429 and error.code < 500:
+                raise
+        except (OSError, http.client.HTTPException, json.JSONDecodeError):
+            pass
+        time.sleep(2 ** attempt / 2)
+    raise RuntimeError("TMDB did not respond for " + path)
+
+
+def popular(kind):
+    def page(number):
+        extra = {"without_genres": "10763,10767"} if kind == "tv" else {}
+        return get("/discover/" + kind, sort_by="vote_count.desc", include_adult="false", page=number, **extra)["results"]
+    with ThreadPoolExecutor(8) as pool:
+        return [item["id"] for items in pool.map(page, range(1, PAGES[kind] + 1)) for item in items]
+
+
+def resolve(kind, imdb):
+    found = get("/find/" + imdb, external_source="imdb_id")[kind + "_results"]
+    return found[0]["id"] if found else None
+
+
+def work(kind, tmdb, uid):
+    data = get(f"/{kind}/{tmdb}", append_to_response="credits")
+    if not data or not data.get("poster_path"):
+        return None
+    movie = kind == "movie"
+    date = data.get("release_date" if movie else "first_air_date") or ""
+    if not date or date > TODAY.isoformat():
+        return None
+    people = ([p["name"] for p in data["credits"]["crew"] if p["job"] == "Director"] if movie
+              else [p["name"] for p in data["created_by"]])
+    recent = int(date[:4]) >= TODAY.year - 1
+    return dict(
+        id=uid, tmdb=tmdb, title=data["title" if movie else "name"].strip(), year=int(date[:4]),
+        creator=", ".join(dict.fromkeys(people[:3])), genres=[g["name"] for g in data["genres"]],
+        poster=data["poster_path"], reach=data["vote_count"] * (3 if recent else 1),
+    )
+
+
+def build(kind, saved):
+    """Return (rows, saved rows TMDB could not match)."""
+    prefix = "tm-" if kind == "movie" else "ts-"
+    with ThreadPoolExecutor(12) as pool:
+        known = list(pool.map(lambda w: w.get("tmdb") or resolve(kind, w["id"][1:]), saved))
+        ids, orphans = {}, []
+        for old, tmdb in zip(saved, known):
+            if tmdb and tmdb not in ids:
+                ids[tmdb] = old["id"]
+            else:
+                orphans.append(old)
+        for tmdb in popular(kind):
+            ids.setdefault(tmdb, prefix + str(tmdb))
+        rows = list(pool.map(lambda pair: work(kind, *pair), ids.items()))
+    by_id = {old["id"]: old for old in saved}
+    lost = [by_id[uid] for uid, row in zip(ids.values(), rows) if not row and uid in by_id]
+    rows = sorted(filter(None, rows), key=lambda row: -row.pop("reach"))
+    return rows, orphans + lost
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--pages", type=Path)
-    directory = parser.parse_args().pages
-    starters = set(re.findall(r"""screenWork\(['"]([ms]tt\d+)['"]""", (SRC / "screen.ts").read_text()))
-    previous = json.loads(OUTPUT.read_text()) if OUTPUT.exists() else {}
-    tags = {**STARTER_TAGS, **previous.get("starterGenres", {})}
+    old = json.loads(OUTPUT.read_text())
+    starters = re.findall(r"'([ms]tt\d+)'", (ROOT / "src/screen.ts").read_text())
     data = {"date": TODAY.isoformat()}
-    for kind in ("movie", "series"):
-        rows = select(kind, directory, starters, tags, previous.get(kind, []))
-        data[kind] = rows
-        print(f"{kind}: {len(rows)}")
-    data["starterGenres"] = {key: tags[key] for key in sorted(starters)}
-    # Keep one title per line so future changes are readable in diffs.
+    for kind, key, letter in (("movie", "movie", "m"), ("tv", "series", "s")):
+        ids = {w["id"] for w in old[key]}
+        saved = old[key] + [{"id": uid} for uid in starters if uid[0] == letter and uid not in ids]
+        rows, unmatched = build(kind, saved)
+        # Titles TMDB does not list stay usable without artwork.
+        kept = [dict(id=w["id"], title=w["title"], year=w["year"], creator=w["creator"], genres=[])
+                for w in unmatched if w.get("title")]
+        print(f"{key}: {len(rows)} from TMDB, {len(kept)} kept without a match")
+        for w in kept[:40]:
+            print("   ", w["title"], w["year"])
+        data[key] = rows + kept
+    missing = set(starters) - {w["id"] for w in data["movie"] + data["series"]}
+    if missing:
+        sys.exit(f"Starter titles missing: {missing}")
     rendered = json.dumps(data, ensure_ascii=False, separators=(",", ":"))
     OUTPUT.write_text(rendered.replace('{"id":', '\n{"id":') + "\n")
 

@@ -1,3 +1,4 @@
+import { plainTitle } from './identity.ts'
 import type { Shelf } from './library.ts'
 import type { Work } from './types.ts'
 import type { Film } from './letterboxd.ts'
@@ -10,11 +11,7 @@ export type Match = {
   close?: boolean
 }
 
-// Ignore case, spacing and punctuation, but keep accents and every word.
-function filmKey(title: string, year: number) {
-  const plain = title.normalize('NFKC').toLowerCase()
-  return year + '/' + (plain.replace(/[\p{P}\s]/gu, '') || plain.trim())
-}
+const filmKey = (title: string, year: number) => year + '/' + plainTitle(title)
 
 // Keep uncertain matches as independent local records. Never use a fuzzy
 // hit or a star rating as preference evidence.
@@ -54,6 +51,14 @@ export function matchFilms(shelf: Shelf, works: Work[], films: Film[]): Match[] 
     return {film, work, close: work === found && !exact[i], status: existing.has(work.id) ? 'existing' :
       byId.has(work.id) ? 'catalog' : 'manual'}
   })
+}
+
+// Replace a text entry with a film found online, unless another row has it.
+export function upgrade(shelf: Shelf, matches: Match[], film: Film, work: Work, close: boolean): Match[] {
+  if (matches.some(m => m.work.id === work.id)) return matches
+  const existing = [...shelf.groups.flat(), ...shelf.unranked].includes(work.id)
+  return matches.map(m => m.film === film && m.status === 'manual' ?
+    { film, work, close, status: existing ? 'existing' : 'catalog' } : m)
 }
 
 export function applyImport(shelf: Shelf, matches: Match[]): Shelf {

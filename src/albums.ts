@@ -5,6 +5,7 @@ import type { Work } from './types'
 export const albums: Work[] = [
   {
     id: "a-blonde",
+    ref: "ax-0da340a0-6ad7-4fc2-a272-6f94393a7831",
     genres: ["R&B", "Alternative"],
     title: "Blonde",
     year: 2016,
@@ -14,6 +15,7 @@ export const albums: Work[] = [
   },
   {
     id: "a-currents",
+    ref: "ax-08aa7a6c-3e43-4459-87b2-e47faf3a088a",
     genres: ["Rock", "Alternative", "Electronic"],
     title: "Currents",
     year: 2015,
@@ -23,6 +25,7 @@ export const albums: Work[] = [
   },
   {
     id: "a-rumours",
+    ref: "ax-416bb5e5-c7d1-3977-8fd7-7c9daf6c2be6",
     genres: ["Rock", "Pop"],
     title: "Rumours",
     year: 1977,
@@ -32,6 +35,7 @@ export const albums: Work[] = [
   },
   {
     id: "a-after-hours",
+    ref: "ax-78570bea-2a26-467c-a3db-c52723ceb394",
     genres: ["R&B", "Pop", "Electronic"],
     title: "After Hours",
     year: 2020,
@@ -41,6 +45,7 @@ export const albums: Work[] = [
   },
   {
     id: "a-sos",
+    ref: "ax-1646286a-d0ad-4288-bfab-34b0fb7b22c1",
     genres: ["R&B", "Pop"],
     title: "SOS",
     year: 2022,
@@ -50,6 +55,7 @@ export const albums: Work[] = [
   },
   {
     id: "a-igor",
+    ref: "ax-0f1b9e07-b38b-4bba-9794-55e0924d7177",
     genres: ["Hip-Hop", "R&B"],
     title: "IGOR",
     year: 2019,
@@ -59,6 +65,7 @@ export const albums: Work[] = [
   },
   {
     id: "a-abbey-road",
+    ref: "ax-9162580e-5df4-32de-80cc-f45a8d8a9b1d",
     genres: ["Rock", "Pop"],
     title: "Abbey Road",
     year: 1969,
@@ -68,6 +75,7 @@ export const albums: Work[] = [
   },
   {
     id: "a-maad-city",
+    ref: "ax-499c19c8-0dab-4824-884b-6191d145e95b",
     genres: ["Hip-Hop"],
     title: "good kid, m.A.A.d city",
     year: 2012,
@@ -77,6 +85,7 @@ export const albums: Work[] = [
   },
   {
     id: "a-discovery",
+    ref: "ax-48117b90-a16e-34ca-a514-19c702df1158",
     genres: ["Electronic", "Dance"],
     title: "Discovery",
     year: 2001,
@@ -86,6 +95,7 @@ export const albums: Work[] = [
   },
   {
     id: "a-1989",
+    ref: "ax-4d9ec1c2-58ec-48a4-aa0a-916718adead0",
     genres: ["Pop", "Electronic"],
     title: "1989",
     year: 2014,
@@ -95,6 +105,7 @@ export const albums: Work[] = [
   },
   {
     id: "a-thriller",
+    ref: "ax-f32fab67-77dd-3937-addc-9062e28e4c37",
     genres: ["Pop", "R&B", "Dance"],
     title: "Thriller",
     year: 1982,
@@ -104,6 +115,7 @@ export const albums: Work[] = [
   },
   {
     id: "a-verano",
+    ref: "ax-e992b449-141b-4aea-b07b-9b2a478a8570",
     genres: ["Latin", "Pop"],
     title: "Un Verano Sin Ti",
     year: 2022,
@@ -113,6 +125,7 @@ export const albums: Work[] = [
   },
   {
     id: "a-ok-computer",
+    ref: "ax-b1392450-e666-3926-a536-22c65f834433",
     genres: ["Rock", "Alternative"],
     title: "OK Computer",
     year: 1997,
@@ -122,6 +135,7 @@ export const albums: Work[] = [
   },
   {
     id: "a-short-sweet",
+    ref: "ax-c8bea388-c195-4177-bf9b-7469f6e695a1",
     genres: ["Pop"],
     title: "Short n’ Sweet",
     year: 2024,
@@ -131,6 +145,7 @@ export const albums: Work[] = [
   },
   {
     id: "a-graduation",
+    ref: "ax-d44c50ad-61fd-3fce-95fc-27024d7f1d30",
     genres: ["Hip-Hop", "Electronic"],
     title: "Graduation",
     year: 2007,
@@ -140,6 +155,7 @@ export const albums: Work[] = [
   },
   {
     id: "a-brat",
+    ref: "ax-e0fdb431-0109-420d-8a37-f99eaeb4d671",
     genres: ["Pop", "Electronic", "Dance"],
     title: "Brat",
     year: 2024,
@@ -149,6 +165,7 @@ export const albums: Work[] = [
   },
   {
     id: "a-dark-side",
+    ref: "ax-f5093c06-23e3-404f-aeaa-40f72885ee3a",
     genres: ["Rock"],
     title: "The Dark Side of the Moon",
     year: 1973,
@@ -158,6 +175,7 @@ export const albums: Work[] = [
   },
   {
     id: "a-lemonade",
+    ref: "ax-c1f22e07-7bdf-4a4f-8b50-7747c1091ef6",
     genres: ["R&B", "Pop"],
     title: "Lemonade",
     year: 2016,
@@ -167,6 +185,7 @@ export const albums: Work[] = [
   },
   {
     id: "a-random-access",
+    ref: "ax-aa997ea0-2936-40bd-884d-3af8a0e064dc",
     genres: ["Electronic", "Dance"],
     title: "Random Access Memories",
     year: 2013,
@@ -176,6 +195,7 @@ export const albums: Work[] = [
   },
   {
     id: "a-sour",
+    ref: "ax-2ae2e504-7116-4b4f-b632-9748bb18ccd2",
     genres: ["Pop", "Alternative"],
     title: "SOUR",
     year: 2021,
@@ -185,6 +205,7 @@ export const albums: Work[] = [
   },
   {
     id: "a-hybrid-theory",
+    ref: "ax-b5b4bb4b-8ba5-3acf-88cb-4cae2699d8da",
     genres: ["Metal", "Rock", "Alternative"],
     title: "Hybrid Theory",
     year: 2000,
@@ -194,6 +215,7 @@ export const albums: Work[] = [
   },
   {
     id: "a-channel-orange",
+    ref: "ax-f8f4167d-897c-4b25-a171-638374d1dfa4",
     genres: ["R&B", "Alternative"],
     title: "channel ORANGE",
     year: 2012,
@@ -203,6 +225,7 @@ export const albums: Work[] = [
   },
   {
     id: "a-hmhas",
+    ref: "ax-02a544b3-0459-42c7-bd9c-047162e7b67a",
     genres: ["Pop", "Alternative"],
     title: "Hit Me Hard and Soft",
     year: 2024,
@@ -212,6 +235,7 @@ export const albums: Work[] = [
   },
   {
     id: "a-map-soul",
+    ref: "ax-3a91498a-4e50-4a77-93e2-a7b599b9739e",
     genres: ["K-Pop", "Pop", "Hip-Hop"],
     title: "Map of the Soul: 7 – The Journey",
     year: 2020,

@@ -1,11 +1,5 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Page } from './offline'
 import { readFile } from 'node:fs/promises'
-
-// Remote artwork is replaced so these checks do not depend on image hosts.
-const pixel = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64')
-test.beforeEach(async ({ page }) => {
-  await page.route(/metahub\.space|coverartarchive\.org/, route => route.fulfill({ contentType: 'image/png', body: pixel }))
-})
 
 const csv = 'Date,Name,Year,Letterboxd URI\n2025-01-01,Parasite,2019,https://boxd.it/a\n' +
   '2025-01-01,Home Alone,1990,https://boxd.it/b\n2025-01-01,Backyard Premiere,2020,https://boxd.it/c\n'

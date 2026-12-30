@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Page } from './offline'
 
 const selected = '.tile[aria-pressed="true"]'
 
@@ -118,8 +118,10 @@ test('all fixture images load without horizontal overflow at 320px', async ({pag
     await page.goto('/#' + tab)
     await expect(page.locator('nav [aria-current]')).toHaveAttribute('href','#'+tab)
     await expect(page.locator('.tile img')).toHaveCount(24)
-    await expect.poll(() => page.locator('.tile img').evaluateAll(imgs =>
-      imgs.every(i => (i as HTMLImageElement).naturalWidth > 0))).toBe(true)
+    for (const image of (await page.locator('.tile img').all()).slice(0, 24)) {
+      await image.scrollIntoViewIfNeeded()
+      await expect.poll(() => image.evaluate(i => (i as HTMLImageElement).naturalWidth)).toBeGreaterThan(0)
+    }
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320)
   }
 })

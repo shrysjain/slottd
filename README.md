@@ -10,13 +10,13 @@ This mobile-first website uses React, TypeScript and Vite. Use Node 24 or newer 
 2. Run `npm run dev -- --host 127.0.0.1 --port 5173 --strictPort`.
 3. Open [Slottd](http://127.0.0.1:5173/). Choose two or three familiar works, compare them, then add a fourth. Try a tie, skip, undo or pause. Open a ranked title to see its comparisons or place it again.
 
-The tabs rank films, whole series and albums independently. **Browse** holds about 1,240 films, 1,170 shows and 940 albums, loading more as you scroll. Filter by genre or decade, shuffle, or search by title, artist, director, creator or year. Use **Add manually** for missing works. The bookmark saves a title for later. **My rankings** opens the current tab's list, with the next unranked title always offered at the bottom. On a keyboard, use the arrow keys to choose, `=` to tie, `S` to skip and `U` to undo. The question mark in the header explains the controls and offers a per-tab reset with confirmation.
+The tabs rank films, whole series and albums independently. **Browse** holds about 1,980 films, 1,540 shows and 940 albums, best known first. Searching also looks online, so nearly any title can be found. Filter by genre or decade, shuffle, or search by title, artist, director, creator or year. Use **Add manually** for missing works. The bookmark saves a title for later. **My rankings** opens the current tab's list, with the next unranked title always offered at the bottom. On a keyboard, use the arrow keys to choose, `=` to tie, `S` to skip and `U` to undo. The question mark in the header explains the controls and offers a per-tab reset with confirmation.
 
 ### Bring in Letterboxd
 
-Export your data from Letterboxd on desktop, then choose **Import Letterboxd** in Movies and select the ZIP or one CSV. The file is read in the browser. The app shows every match before saving. Films without a match become text-only entries. A title that is one year off is labeled **Close match**, since catalogs disagree on release years. Star ratings are ignored. Imported films start unranked and never move existing placements. The [parser](src/letterboxd.ts) and [matching rules](src/importPlan.ts) are separate from the interface.
+Export your data from Letterboxd on desktop, then choose **Import Letterboxd** in Movies and select the ZIP or one CSV. The file is read in the browser. The app shows every match before saving. Films missing from the built-in catalog are looked up on TMDB. A film dated a year or two apart is labeled **Close match**, since Letterboxd often uses the premiere year. Anything uncertain becomes a text-only entry. Star ratings are ignored. Imported films start unranked and never move existing placements. The [parser](src/letterboxd.ts) and [matching rules](src/importPlan.ts) are separate from the interface.
 
-Picks, manual titles, unfinished comparisons and lists persist in localStorage for this browser and origin. Use the same address and port between visits. Clearing site data erases the library, so use **Back up** under My rankings to download all three tabs as one file. Restoring replaces the current lists after confirmation. Unfinished comparisons are not included. Other open windows update when a list changes. Accounts and sync are optional and stay hidden until you [connect a Supabase project](docs/ACCOUNTS.md). There are no analytics. The catalog is a saved snapshot. The [ranking module](src/ranking.ts) narrows the open positions in an ordered list, and the [library module](src/library.ts) preserves the previous state for undo or cancellation.
+Picks, manual titles, unfinished comparisons and lists persist in localStorage for this browser and origin. Use the same address and port between visits. Clearing site data erases the library, so use **Back up** under My rankings to download all three tabs as one file. Restoring replaces the current lists after confirmation. Unfinished comparisons are not included. Other open windows update when a list changes. Accounts and sync are optional and stay hidden until you [connect a Supabase project](docs/ACCOUNTS.md). There are no analytics. The browsing catalog is a saved snapshot, and search is live. The [ranking module](src/ranking.ts) narrows the open positions in an ordered list, and the [library module](src/library.ts) preserves the previous state for undo or cancellation.
 
 ### Checks
 
@@ -25,13 +25,19 @@ Picks, manual titles, unfinished comparisons and lists persist in localStorage f
 - `npm run test:db` checks the account tables and access rules on a temporary local PostgreSQL, which it removes afterwards.
 - `npm run test:e2e` runs Playwright against the local app, starting the server if needed. Account tests use a separate build with a stand-in for Supabase. It uses Google Chrome when installed under macOS Applications. Otherwise install Chromium with `npx playwright install chromium`.
 
-### Fixture credits and scope
+### Live search
 
-Each tab opens with 24 hand-picked works whose artwork is stored locally. [Movies and shows](src/screen.ts) use poster fixtures from MetaHub. [Albums](src/albums.ts) use cover fixtures from Wikipedia and Cover Art Archive. Each entry includes an artwork source.
+Put a free [TMDB](https://www.themoviedb.org/settings/api) read access token in `.env.local` as `TMDB_READ_TOKEN` and restart. Without it, movies and shows still search the built-in catalog. Albums use MusicBrainz and need no key.
 
-The rest of the catalog is a snapshot whose artwork loads from external hosts, so those covers need a connection. [Films and shows](src/screenExtras.ts) come from Cinemeta's popular feeds. Refresh them with `python3 scripts/screen_catalog.py`, which keeps existing entries so saved rankings stay intact. [Albums](src/albumExtras.ts) come from ListenBrainz listening statistics joined to Wikidata years and genres. That file was assembled once with manual corrections and has no refresh script.
+[server/catalog.ts](server/catalog.ts) is the only code that talks to the providers. It keeps the token private, remembers answers for a day and limits MusicBrainz to one request a second, as its rules require. Album searches usually take two to five seconds, longer when MusicBrainz is busy. The file takes a web `Request` and returns a `Response`. Vite runs it locally, and publishing the site will need a host that can run it too, with per-visitor limits added.
 
-Artwork belongs to its respective rights holders. Keep this prototype private until display and redistribution rights are confirmed or the fixtures are replaced. Manrope and DM Sans come from Fontsource and icons from Lucide.
+### Catalog, credits and terms
+
+- **Movies and shows** come from [TMDB](https://www.themoviedb.org). This product uses the TMDB API but is not endorsed or certified by TMDB. Use is free while Slottd is noncommercial, with that notice and the logo shown under **How it works**. TMDB data may not be kept longer than six months, so run `python3 scripts/screen_catalog.py` before 30 June 2027 and at least twice a year. It takes about two minutes and never drops a title.
+- **Albums** come from [MusicBrainz](https://musicbrainz.org), ordered with listener counts from [ListenBrainz](https://listenbrainz.org). Covers come from the [Cover Art Archive](https://coverartarchive.org). The first 24 use local fixtures from Wikipedia and the Cover Art Archive. [The rest](src/albumExtras.ts) were assembled once with manual corrections and have no refresh script.
+- Artwork belongs to its rights holders. Album covers in particular are not cleared for public display, so check that before publishing. Manrope and DM Sans come from Fontsource and icons from Lucide.
+
+If Slottd ever earns money, TMDB and MusicBrainz both need a commercial agreement first.
 
 ## Research and proposed development plan · 30 December 2026
 

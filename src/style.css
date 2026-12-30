@@ -36,6 +36,7 @@ nav a[aria-current]::after{content:"";height:3px;background:var(--yellow);positi
 .menu .icon+.icon{margin-left:-16px}
 .clash{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:4px 16px;margin-top:18px;background:#ffda5712;border:1px solid #ffda573d;border-radius:11px;font-size:.95rem}
 .clash .text{color:var(--yellow);white-space:nowrap}
+.links .danger{margin-top:0}
 .links{display:flex;flex-wrap:wrap;gap:0 22px;margin-top:12px}
 .dialog-content strong{color:var(--ink)}
 .sides{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px}
@@ -95,6 +96,11 @@ kbd{border:1px solid #404147;color:#bbbcc4;line-height:1.3;min-width:21px;paddin
 .imported div{display:flex;gap:20px}
 :is(.imported,.list-actions) :is(span,button){white-space:nowrap}
 .imported .start{color:var(--yellow)}
+.online{text-align:center;margin-top:34px}
+.online .text{color:var(--yellow);margin-left:8px}
+.tmdb{display:flex;align-items:center;gap:14px}
+.tmdb img{flex:none}
+.tmdb p{font-size:.9rem}
 .manual{text-align:center;margin:40px 0 0}
 .manual button,.credit{color:var(--yellow);min-height:44px}
 footer{position:fixed;bottom:0;inset-inline:0;z-index:5;background:#17181bf7;border-top:1px solid #333438;box-shadow:0 -12px 26px #0003;padding:16px 0 calc(16px + env(safe-area-inset-bottom));backdrop-filter:blur(18px)}
@@ -189,6 +195,8 @@ dialog:has(.import){width:480px;max-width:min(480px,92vw)}
 :is(.upload,.file) input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer;font-size:0}
 .file{position:relative;display:inline-flex;align-items:center;gap:9px;height:48px;font-weight:600;cursor:pointer;overflow:hidden}
 .fine{font-size:.9rem}
+.lookup{margin:12px 0}
+.lookup progress{display:block;width:100%;height:6px;margin-top:6px;accent-color:var(--yellow)}
 .warning{color:#ffaaa0;font-size:.93rem}
 .include{display:flex;gap:10px;align-items:flex-start;margin:14px 0;font-size:.93rem;cursor:pointer}
 .import input[type=checkbox]{accent-color:var(--yellow);width:18px;height:18px;flex:none;margin:2px 0 0}

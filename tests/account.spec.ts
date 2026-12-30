@@ -1,4 +1,5 @@
-import { expect, test, type BrowserContext, type Page } from '@playwright/test'
+import type { BrowserContext } from '@playwright/test'
+import { expect, goOffline, test, type Page } from './offline'
 
 type Saved = { revision: number; data: any }
 // The parts of Supabase the app calls. The real access rules are covered by
@@ -12,7 +13,7 @@ export class FakeSupabase {
   async attach(context: BrowserContext) {
     const b64 = (x: unknown) => Buffer.from(JSON.stringify(x)).toString('base64url')
     const owner = (auth?: string) => auth?.split('.')[1] ? JSON.parse(Buffer.from(auth.split('.')[1], 'base64url').toString()).sub : ''
-    await context.route(/metahub\.space|coverartarchive\.org/, route => route.abort())
+    await goOffline(context)
     await context.route('https://accounts.test/**', async route => {
       const request = route.request(), url = new URL(request.url())
       const headers = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' }
