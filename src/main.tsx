@@ -55,13 +55,15 @@ function Dialog({ title, close, children }: { title: string; close: () => void; 
   useEffect(() => {
     const el = ref.current!
     el.showModal()
+    // Start at the title. Browsers otherwise highlight the close button.
+    el.querySelector('h2')!.focus()
     return () => el.close()
   }, [])
   return <dialog ref={ref} aria-label={title} onCancel={close} onClick={e => {
     if (e.target === e.currentTarget) close()
   }}>
     <div className="dialog-content">
-      <div className="dialog-top"><h2>{title}</h2><button aria-label="Close" className="icon" onClick={close}><X /></button></div>
+      <div className="dialog-top"><h2 tabIndex={-1}>{title}</h2><button aria-label="Close" className="icon" onClick={close}><X /></button></div>
       {children}
     </div>
   </dialog>

@@ -47,7 +47,7 @@ nav a[aria-current]::after{content:"";height:3px;background:var(--yellow);positi
 .intro{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;margin:43px 0 30px}
 h1,h2,h3,.title{font-family:Manrope,system-ui,sans-serif;font-weight:800}
 h1{font-size:clamp(2.25rem,3.45vw,3.125rem);line-height:1.14;letter-spacing:-.043em;word-spacing:.04em;outline:none}
-h2{font-size:1.5rem;letter-spacing:-.04em;line-height:1.2}
+h2{font-size:1.5rem;letter-spacing:-.04em;line-height:1.2;outline:none}
 em{color:var(--yellow);font-style:normal}
 p{color:var(--sub)}
 h1+p{margin-top:10px;font-size:1.04rem;letter-spacing:-.012em}

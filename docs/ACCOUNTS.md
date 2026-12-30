@@ -37,4 +37,4 @@ Supabase's built-in email [only reaches members of your Supabase team, at two me
 
 [account.ts](../src/account.ts) handles sign-in and timing and is the only app file that calls Supabase. [sync.ts](../src/sync.ts) and [merge.ts](../src/merge.ts) decide what to save and have no network code, so another sign-in provider such as Clerk could replace the first file alone, with matching changes to the database rules.
 
-Sync has been tested against a stand-in for the Supabase API and the database rules against plain PostgreSQL. It has not yet run against a live project.
+Sync has been tested against a stand-in for the Supabase API and the database rules against plain PostgreSQL. Email sign-in and a first sync were confirmed on the live project on 30 December 2026. Syncing between two devices has not been tried there yet.

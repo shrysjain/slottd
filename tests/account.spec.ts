@@ -59,6 +59,7 @@ export class FakeSupabase {
 const me = 'me@example.com'
 export async function signIn(page: Page, email = me) {
   await page.getByRole('button', { name: /^Account/ }).click()
+  await expect(page.getByRole('heading', { name: 'Sync your lists' })).toBeFocused()
   await page.getByLabel('Email').fill(email)
   await page.getByRole('button', { name: 'Email me a link' }).click()
   await expect(page.getByText('We sent a sign-in link')).toContainText(email)
