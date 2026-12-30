@@ -2,18 +2,25 @@ import { coverUrl, plainTitle, posterUrl, sourceOf } from '../src/identity.ts'
 import type { Found, SearchPage } from '../src/types.ts'
 
 // Live search, written as a plain Request-to-Response function so the same code
-// can run in Vite now and on a host later. The TMDB token never leaves here.
-export interface CatalogEnv { TMDB_READ_TOKEN?: string }
+// runs in Vite locally and on Vercel. The TMDB token never leaves here.
+export interface CatalogEnv {
+  TMDB_READ_TOKEN?: string
+  // Where MusicBrainz can reach whoever runs this copy. Its rules ask for one.
+  CONTACT_URL?: string
+}
 export interface CatalogTools {
   fetch?: typeof fetch
   sleep?: (ms: number) => Promise<void>
   now?: () => number
 }
 
-const AGENT = 'Slottd/0.1.0 (personal noncommercial prototype)'
 const DAY = 24 * 60 * 60 * 1000
 const PAGE = 24
 const MAX_PAGES = 5
+// Searches one visitor can make at once, and how many come back each second.
+// A big Letterboxd import looks up hundreds of films, so those get more room.
+// Each server copy counts alone, so this limits abuse without being exact.
+const allowance = { screen: { most: 400, perSecond: 5 }, music: { most: 20, perSecond: 0.5 } }
 
 const movieGenres: Record<number, string> = { 28: 'Action', 12: 'Adventure', 16: 'Animation', 35: 'Comedy', 80: 'Crime',
   99: 'Documentary', 18: 'Drama', 10751: 'Family', 14: 'Fantasy', 36: 'History', 27: 'Horror', 10402: 'Music', 9648: 'Mystery',
@@ -49,6 +56,7 @@ export function createCatalog(env: CatalogEnv, tools: CatalogTools = {}) {
   const get = tools.fetch ?? fetch
   const sleep = tools.sleep ?? (ms => new Promise(done => setTimeout(done, ms)))
   const now = tools.now ?? Date.now
+  const AGENT = `Slottd/0.1.0 (${env.CONTACT_URL || 'personal noncommercial project'})`
   const cache = new Map<string, { until: number; value: unknown }>()
   const pending = new Map<string, Promise<unknown>>()
 
@@ -64,6 +72,20 @@ export function createCatalog(env: CatalogEnv, tools: CatalogTools = {}) {
     }).finally(() => pending.delete(key))
     pending.set(key, shared)
     return shared as Promise<T>
+  }
+
+  const visitors = new Map<string, { left: number; at: number }>()
+  // Seconds to wait before another search, or 0 to go ahead.
+  function delay(visitor: string, kind: keyof typeof allowance) {
+    const { most, perSecond } = allowance[kind]
+    const key = kind + '/' + visitor
+    const seen = visitors.get(key)
+    const left = seen ? Math.min(most, seen.left + (now() - seen.at) / 1000 * perSecond) : most
+    if (left < 1) return Math.ceil((1 - left) / perSecond)
+    visitors.delete(key)
+    if (visitors.size >= 5000) visitors.delete(visitors.keys().next().value!)
+    visitors.set(key, { left: left - 1, at: now() })
+    return 0
   }
 
   async function request<T>(url: string, init: RequestInit, tries: number, wait: number): Promise<T> {
@@ -179,8 +201,10 @@ export function createCatalog(env: CatalogEnv, tools: CatalogTools = {}) {
   }
 
   return async function handle(request: Request): Promise<Response> {
-    const reply = (body: unknown, status = 200) => new Response(JSON.stringify(body), {
-      status, headers: { 'content-type': 'application/json', 'cache-control': status === 200 ? 'private, max-age=3600' : 'no-store' },
+    const reply = (body: unknown, status = 200, extra = {}) => new Response(JSON.stringify(body), {
+      // Vercel keeps answers for a day and shares them between visitors.
+      status, headers: { 'content-type': 'application/json',
+        'cache-control': status === 200 ? 'public, max-age=3600, s-maxage=86400' : 'no-store', ...extra },
     })
     const url = new URL(request.url)
     if (url.pathname !== '/api/search') return reply({ error: 'Not found' }, 404)
@@ -195,6 +219,10 @@ export function createCatalog(env: CatalogEnv, tools: CatalogTools = {}) {
         !/^(\d{4})?$/.test(year) || !Number.isInteger(page) || page < 1 || page > MAX_PAGES) {
       return reply({ error: 'Invalid search' }, 400)
     }
+    // Vercel sets this itself, so a visitor cannot fake it. Absent locally.
+    const visitor = request.headers.get('x-vercel-forwarded-for')
+    const wait = visitor ? delay(visitor, medium === 'music' ? 'music' : 'screen') : 0
+    if (wait) return reply({ error: 'Too many searches' }, 429, { 'retry-after': String(wait) })
     try {
       if (medium === 'music') return reply(await albums(query, page, () => !request.signal.aborted))
       const kind = medium === 'movies' ? 'movie' : 'tv'

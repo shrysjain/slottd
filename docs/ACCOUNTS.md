@@ -6,7 +6,7 @@ Slottd works without an account. With a Supabase project connected, people can s
 
 1. Create a project at [supabase.com](https://supabase.com/dashboard).
 2. Open **SQL Editor**, paste [the migration](../supabase/migrations/20261230000000_shelves.sql) and run it once.
-3. Open **Authentication > URL Configuration**. Set the Site URL to `http://127.0.0.1:5173/` and add `http://127.0.0.1:5173/**` to Redirect URLs. Add your real address when you publish.
+3. Open **Authentication > URL Configuration**. Set the Site URL to `http://127.0.0.1:5173/` and add `http://127.0.0.1:5173/**` to Redirect URLs. Do the same for your real address when you [publish](DEPLOY.md).
 4. Copy `.env.example` to `.env.local`. Fill in the project URL and the key that starts with `sb_publishable_`, both under **Settings > API Keys** or **Connect**. Never use a secret key here, and never give a private value a name starting with `VITE_`, since those are published with the site.
 5. Restart `npm run dev`. An account button appears in the header.
 

@@ -35,13 +35,13 @@ Lists over ten titles can be searched or filtered by genre and decade. **Share**
 
 Put a free [TMDB](https://www.themoviedb.org/settings/api) read access token in `.env.local` as `TMDB_READ_TOKEN` and restart. Without it, movies and shows still search the built-in catalog. Albums use MusicBrainz and need no key.
 
-[server/catalog.ts](server/catalog.ts) is the only code that talks to the providers. It keeps the token private, remembers answers for a day and limits MusicBrainz to one request a second, as its rules require. Album searches usually take two to five seconds, longer when MusicBrainz is busy. The file takes a web `Request` and returns a `Response`. Vite runs it locally, and publishing the site will need a host that can run it too, with per-visitor limits added.
+[server/catalog.ts](server/catalog.ts) is the only code that talks to the providers. It keeps the token private, remembers answers for a day and limits MusicBrainz to one request a second, as its rules require. Album searches usually take two to five seconds, longer when MusicBrainz is busy. Vite runs it locally and [Vercel](docs/DEPLOY.md) runs it on the published site, with a limit for each visitor.
 
 ### Catalog, credits and terms
 
 - **Movies and shows** come from [TMDB](https://www.themoviedb.org). This product uses the TMDB API but is not endorsed or certified by TMDB. Use is free while Slottd is noncommercial, with that notice and the logo shown under **How it works**. TMDB data may not be kept longer than six months, so run `python3 scripts/screen_catalog.py` before 30 June 2027 and at least twice a year. It takes about two minutes and never drops a title.
-- **Albums** come from [MusicBrainz](https://musicbrainz.org), ordered with listener counts from [ListenBrainz](https://listenbrainz.org). Covers come from the [Cover Art Archive](https://coverartarchive.org). The first 24 use local fixtures from Wikipedia and the Cover Art Archive. [The rest](src/albumExtras.ts) were assembled once with manual corrections and have no refresh script.
-- Artwork belongs to its rights holders. Album covers in particular are not cleared for public display, so check that before publishing. Manrope and DM Sans come from Fontsource and icons from Lucide.
+- **Albums** come from [MusicBrainz](https://musicbrainz.org), ordered with listener counts from [ListenBrainz](https://listenbrainz.org). Covers come from the [Cover Art Archive](https://coverartarchive.org). No covers are stored here. [Most of the list](src/albumExtras.ts) was assembled once with manual corrections and has no refresh script.
+- Artwork belongs to its rights holders. The Cover Art Archive says its images belong to their copyright owners and are used at your own risk. It grants no permission to show them, so remove a cover if its owner asks. Manrope and DM Sans come from Fontsource and icons from Lucide.
 
 If Slottd ever earns money, TMDB and MusicBrainz both need a commercial agreement first.
 

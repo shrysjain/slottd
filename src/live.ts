@@ -8,13 +8,19 @@ import type { Found, SearchPage, Work } from './types'
 export const found = new Map<string, Work>()
 const answers = new Map<string, SearchPage>()
 
-async function search(tab: Tab, query: string, options: { page?: number; year?: number; signal?: AbortSignal } = {}) {
+async function search(tab: Tab, query: string, options: { page?: number; year?: number; signal?: AbortSignal; patient?: boolean } = {}): Promise<SearchPage> {
   const params = new URLSearchParams({ medium: tab, q: query, page: String(options.page ?? 1) })
   if (options.year) params.set('year', String(options.year))
   const key = params.toString()
   const known = answers.get(key)
   if (known) return known
   const response = await fetch('/api/search?' + key, { signal: options.signal })
+  // An import can use up its allowance. Wait for more instead of giving up.
+  if (response.status === 429 && options.patient) {
+    await new Promise(done => setTimeout(done, 1000 * Math.min(30, Number(response.headers.get('retry-after')) || 2)))
+    options.signal?.throwIfAborted()
+    return search(tab, query, options)
+  }
   if (!response.ok) throw new Error('Search is unavailable')
   const page = await response.json() as SearchPage
   answers.set(key, page)
@@ -85,13 +91,13 @@ export async function findFilm(film: Film, index: Map<string, Work>, signal: Abo
   const matching = (page: SearchPage) => page.results.filter(r =>
     plainTitle(r.title) === title || (r.original && plainTitle(r.original) === title))
   if (!film.year) return undefined
-  const exact = matching(await search('movies', film.title, { year: film.year, signal }))
+  const exact = matching(await search('movies', film.title, { year: film.year, signal, patient: true }))
     .filter(r => r.year === film.year)
   let results = exact
   if (!exact.length) {
     // Letterboxd dates a film by its premiere, TMDB often by its release. Allow
     // two years only when no other film shares the title.
-    const all = matching(await search('movies', film.title, { signal }))
+    const all = matching(await search('movies', film.title, { signal, patient: true }))
     results = all.filter(r => Math.abs(r.year - film.year) <= (all.length === 1 ? 2 : 1))
   }
   if (results.length !== 1) return undefined

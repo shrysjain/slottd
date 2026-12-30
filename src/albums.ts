@@ -1,7 +1,6 @@
 import type { Work } from './types'
 
-// Local prototype only. Artwork via Wikipedia or Cover Art Archive, linked per work.
-// All rights remain with the respective owners. Clear image rights before publishing.
+// The first titles shown. Covers load from the Cover Art Archive.
 export const albums: Work[] = [
   {
     id: "a-blonde",
@@ -10,8 +9,8 @@ export const albums: Work[] = [
     title: "Blonde",
     year: 2016,
     creator: "Frank Ocean",
-    image: "/albums/blonde.jpg",
-    source: "https://en.wikipedia.org/wiki/File:Blonde_-_Frank_Ocean.jpeg",
+    image: "https://coverartarchive.org/release-group/0da340a0-6ad7-4fc2-a272-6f94393a7831/front-250",
+    source: "https://musicbrainz.org/release-group/0da340a0-6ad7-4fc2-a272-6f94393a7831",
   },
   {
     id: "a-currents",
@@ -20,8 +19,8 @@ export const albums: Work[] = [
     title: "Currents",
     year: 2015,
     creator: "Tame Impala",
-    image: "/albums/currents.jpg",
-    source: "https://en.wikipedia.org/wiki/File:Tame_Impala_-_Currents.png",
+    image: "https://coverartarchive.org/release-group/08aa7a6c-3e43-4459-87b2-e47faf3a088a/front-250",
+    source: "https://musicbrainz.org/release-group/08aa7a6c-3e43-4459-87b2-e47faf3a088a",
   },
   {
     id: "a-rumours",
@@ -30,8 +29,8 @@ export const albums: Work[] = [
     title: "Rumours",
     year: 1977,
     creator: "Fleetwood Mac",
-    image: "/albums/rumours.jpg",
-    source: "https://en.wikipedia.org/wiki/File:FMacRumours.PNG",
+    image: "https://coverartarchive.org/release-group/416bb5e5-c7d1-3977-8fd7-7c9daf6c2be6/front-250",
+    source: "https://musicbrainz.org/release-group/416bb5e5-c7d1-3977-8fd7-7c9daf6c2be6",
   },
   {
     id: "a-after-hours",
@@ -40,8 +39,8 @@ export const albums: Work[] = [
     title: "After Hours",
     year: 2020,
     creator: "The Weeknd",
-    image: "/albums/after-hours.jpg",
-    source: "https://en.wikipedia.org/wiki/File:The_Weeknd_-_After_Hours.png",
+    image: "https://coverartarchive.org/release-group/78570bea-2a26-467c-a3db-c52723ceb394/front-250",
+    source: "https://musicbrainz.org/release-group/78570bea-2a26-467c-a3db-c52723ceb394",
   },
   {
     id: "a-sos",
@@ -50,8 +49,8 @@ export const albums: Work[] = [
     title: "SOS",
     year: 2022,
     creator: "SZA",
-    image: "/albums/sos.jpg",
-    source: "https://en.wikipedia.org/wiki/File:SZA_-_S.O.S.png",
+    image: "https://coverartarchive.org/release-group/1646286a-d0ad-4288-bfab-34b0fb7b22c1/front-250",
+    source: "https://musicbrainz.org/release-group/1646286a-d0ad-4288-bfab-34b0fb7b22c1",
   },
   {
     id: "a-igor",
@@ -60,8 +59,8 @@ export const albums: Work[] = [
     title: "IGOR",
     year: 2019,
     creator: "Tyler, the Creator",
-    image: "/albums/igor.jpg",
-    source: "https://en.wikipedia.org/wiki/File:Igor_-_Tyler%2C_the_Creator.jpg",
+    image: "https://coverartarchive.org/release-group/0f1b9e07-b38b-4bba-9794-55e0924d7177/front-250",
+    source: "https://musicbrainz.org/release-group/0f1b9e07-b38b-4bba-9794-55e0924d7177",
   },
   {
     id: "a-abbey-road",
@@ -70,8 +69,8 @@ export const albums: Work[] = [
     title: "Abbey Road",
     year: 1969,
     creator: "The Beatles",
-    image: "/albums/abbey-road.jpg",
-    source: "https://en.wikipedia.org/wiki/File:The_Beatles_Abbey_Road_album_cover.jpg",
+    image: "https://coverartarchive.org/release-group/9162580e-5df4-32de-80cc-f45a8d8a9b1d/front-250",
+    source: "https://musicbrainz.org/release-group/9162580e-5df4-32de-80cc-f45a8d8a9b1d",
   },
   {
     id: "a-maad-city",
@@ -80,8 +79,8 @@ export const albums: Work[] = [
     title: "good kid, m.A.A.d city",
     year: 2012,
     creator: "Kendrick Lamar",
-    image: "/albums/maad-city.jpg",
-    source: "https://en.wikipedia.org/wiki/File:KendrickGKMC.jpg",
+    image: "https://coverartarchive.org/release-group/499c19c8-0dab-4824-884b-6191d145e95b/front-250",
+    source: "https://musicbrainz.org/release-group/499c19c8-0dab-4824-884b-6191d145e95b",
   },
   {
     id: "a-discovery",
@@ -90,8 +89,8 @@ export const albums: Work[] = [
     title: "Discovery",
     year: 2001,
     creator: "Daft Punk",
-    image: "/albums/discovery.jpg",
-    source: "https://en.wikipedia.org/wiki/File:DaftPunkDiscovery.jpg",
+    image: "https://coverartarchive.org/release-group/48117b90-a16e-34ca-a514-19c702df1158/front-250",
+    source: "https://musicbrainz.org/release-group/48117b90-a16e-34ca-a514-19c702df1158",
   },
   {
     id: "a-1989",
@@ -100,8 +99,8 @@ export const albums: Work[] = [
     title: "1989",
     year: 2014,
     creator: "Taylor Swift",
-    image: "/albums/1989.jpg",
-    source: "https://en.wikipedia.org/wiki/File:Taylor_Swift_-_1989.png",
+    image: "https://coverartarchive.org/release-group/4d9ec1c2-58ec-48a4-aa0a-916718adead0/front-250",
+    source: "https://musicbrainz.org/release-group/4d9ec1c2-58ec-48a4-aa0a-916718adead0",
   },
   {
     id: "a-thriller",
@@ -110,7 +109,7 @@ export const albums: Work[] = [
     title: "Thriller",
     year: 1982,
     creator: "Michael Jackson",
-    image: "/albums/thriller.jpg",
+    image: "https://coverartarchive.org/release-group/f32fab67-77dd-3937-addc-9062e28e4c37/front-250",
     source: "https://musicbrainz.org/release-group/f32fab67-77dd-3937-addc-9062e28e4c37",
   },
   {
@@ -120,8 +119,8 @@ export const albums: Work[] = [
     title: "Un Verano Sin Ti",
     year: 2022,
     creator: "Bad Bunny",
-    image: "/albums/verano.jpg",
-    source: "https://en.wikipedia.org/wiki/File:Bad_Bunny_-_Un_Verano_Sin_Ti.png",
+    image: "https://coverartarchive.org/release-group/e992b449-141b-4aea-b07b-9b2a478a8570/front-250",
+    source: "https://musicbrainz.org/release-group/e992b449-141b-4aea-b07b-9b2a478a8570",
   },
   {
     id: "a-ok-computer",
@@ -130,8 +129,8 @@ export const albums: Work[] = [
     title: "OK Computer",
     year: 1997,
     creator: "Radiohead",
-    image: "/albums/ok-computer.jpg",
-    source: "https://en.wikipedia.org/wiki/File:Radioheadokcomputer.png",
+    image: "https://coverartarchive.org/release-group/b1392450-e666-3926-a536-22c65f834433/front-250",
+    source: "https://musicbrainz.org/release-group/b1392450-e666-3926-a536-22c65f834433",
   },
   {
     id: "a-short-sweet",
@@ -140,7 +139,7 @@ export const albums: Work[] = [
     title: "Short n’ Sweet",
     year: 2024,
     creator: "Sabrina Carpenter",
-    image: "/albums/short-sweet.jpg",
+    image: "https://coverartarchive.org/release-group/c8bea388-c195-4177-bf9b-7469f6e695a1/front-250",
     source: "https://musicbrainz.org/release-group/c8bea388-c195-4177-bf9b-7469f6e695a1",
   },
   {
@@ -150,7 +149,7 @@ export const albums: Work[] = [
     title: "Graduation",
     year: 2007,
     creator: "Kanye West",
-    image: "/albums/graduation.jpg",
+    image: "https://coverartarchive.org/release-group/d44c50ad-61fd-3fce-95fc-27024d7f1d30/front-250",
     source: "https://musicbrainz.org/release-group/d44c50ad-61fd-3fce-95fc-27024d7f1d30",
   },
   {
@@ -160,8 +159,8 @@ export const albums: Work[] = [
     title: "Brat",
     year: 2024,
     creator: "Charli XCX",
-    image: "/albums/brat.jpg",
-    source: "https://en.wikipedia.org/wiki/File:Charli_XCX_-_Brat_%28album_cover%29.png",
+    image: "https://coverartarchive.org/release-group/e0fdb431-0109-420d-8a37-f99eaeb4d671/front-250",
+    source: "https://musicbrainz.org/release-group/e0fdb431-0109-420d-8a37-f99eaeb4d671",
   },
   {
     id: "a-dark-side",
@@ -170,7 +169,7 @@ export const albums: Work[] = [
     title: "The Dark Side of the Moon",
     year: 1973,
     creator: "Pink Floyd",
-    image: "/albums/dark-side.jpg",
+    image: "https://coverartarchive.org/release-group/f5093c06-23e3-404f-aeaa-40f72885ee3a/front-250",
     source: "https://musicbrainz.org/release-group/f5093c06-23e3-404f-aeaa-40f72885ee3a",
   },
   {
@@ -180,8 +179,8 @@ export const albums: Work[] = [
     title: "Lemonade",
     year: 2016,
     creator: "Beyoncé",
-    image: "/albums/lemonade.jpg",
-    source: "https://en.wikipedia.org/wiki/File:Beyonce_-_Lemonade_%28Official_Album_Cover%29.png",
+    image: "https://coverartarchive.org/release-group/c1f22e07-7bdf-4a4f-8b50-7747c1091ef6/front-250",
+    source: "https://musicbrainz.org/release-group/c1f22e07-7bdf-4a4f-8b50-7747c1091ef6",
   },
   {
     id: "a-random-access",
@@ -190,7 +189,7 @@ export const albums: Work[] = [
     title: "Random Access Memories",
     year: 2013,
     creator: "Daft Punk",
-    image: "/albums/random-access.jpg",
+    image: "https://coverartarchive.org/release-group/aa997ea0-2936-40bd-884d-3af8a0e064dc/front-250",
     source: "https://musicbrainz.org/release-group/aa997ea0-2936-40bd-884d-3af8a0e064dc",
   },
   {
@@ -200,8 +199,8 @@ export const albums: Work[] = [
     title: "SOUR",
     year: 2021,
     creator: "Olivia Rodrigo",
-    image: "/albums/sour.jpg",
-    source: "https://en.wikipedia.org/wiki/File:Olivia_Rodrigo_-_SOUR.png",
+    image: "https://coverartarchive.org/release-group/2ae2e504-7116-4b4f-b632-9748bb18ccd2/front-250",
+    source: "https://musicbrainz.org/release-group/2ae2e504-7116-4b4f-b632-9748bb18ccd2",
   },
   {
     id: "a-hybrid-theory",
@@ -210,8 +209,8 @@ export const albums: Work[] = [
     title: "Hybrid Theory",
     year: 2000,
     creator: "Linkin Park",
-    image: "/albums/hybrid-theory.jpg",
-    source: "https://en.wikipedia.org/wiki/File:Linkin_Park_Hybrid_Theory_Album_Cover.jpg",
+    image: "https://coverartarchive.org/release-group/b5b4bb4b-8ba5-3acf-88cb-4cae2699d8da/front-250",
+    source: "https://musicbrainz.org/release-group/b5b4bb4b-8ba5-3acf-88cb-4cae2699d8da",
   },
   {
     id: "a-channel-orange",
@@ -220,7 +219,7 @@ export const albums: Work[] = [
     title: "channel ORANGE",
     year: 2012,
     creator: "Frank Ocean",
-    image: "/albums/channel-orange.jpg",
+    image: "https://coverartarchive.org/release-group/f8f4167d-897c-4b25-a171-638374d1dfa4/front-250",
     source: "https://musicbrainz.org/release-group/f8f4167d-897c-4b25-a171-638374d1dfa4",
   },
   {
@@ -230,8 +229,8 @@ export const albums: Work[] = [
     title: "Hit Me Hard and Soft",
     year: 2024,
     creator: "Billie Eilish",
-    image: "/albums/hmhas.jpg",
-    source: "https://en.wikipedia.org/wiki/File:Billie_Eilish_-_Hit_Me_Hard_and_Soft.png",
+    image: "https://coverartarchive.org/release-group/02a544b3-0459-42c7-bd9c-047162e7b67a/front-250",
+    source: "https://musicbrainz.org/release-group/02a544b3-0459-42c7-bd9c-047162e7b67a",
   },
   {
     id: "a-map-soul",
@@ -240,7 +239,7 @@ export const albums: Work[] = [
     title: "Map of the Soul: 7 – The Journey",
     year: 2020,
     creator: "BTS",
-    image: "/albums/map-soul.jpg",
+    image: "https://coverartarchive.org/release-group/3a91498a-4e50-4a77-93e2-a7b599b9739e/front-250",
     source: "https://musicbrainz.org/release-group/3a91498a-4e50-4a77-93e2-a7b599b9739e",
   },
 ]

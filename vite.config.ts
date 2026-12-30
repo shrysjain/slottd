@@ -1,10 +1,10 @@
 import { defineConfig, loadEnv, type Connect, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
-import { createCatalog } from './server/catalog.ts'
+import { createCatalog, type CatalogEnv } from './server/catalog.ts'
 
 // Serve live search beside the site during development and preview.
-function catalog(token?: string): Plugin {
-  const handle = createCatalog({ TMDB_READ_TOKEN: token })
+function catalog(env: CatalogEnv): Plugin {
+  const handle = createCatalog(env)
   const middleware: Connect.NextHandleFunction = (req, res, next) => {
     if (!req.url?.startsWith('/api/')) return next()
     const gone = new AbortController()
@@ -26,5 +26,5 @@ function catalog(token?: string): Plugin {
 }
 
 export default defineConfig(({ mode }) => ({
-  plugins: [react(), catalog(loadEnv(mode, process.cwd(), 'TMDB_').TMDB_READ_TOKEN)],
+  plugins: [react(), catalog(loadEnv(mode, process.cwd(), ['TMDB_', 'CONTACT_']))],
 }))

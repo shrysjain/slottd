@@ -89,6 +89,23 @@ test('albums put well-known studio records first and tolerate a busy service', a
   assert.ok(waits.every(ms => ms >= 1000), 'at most one request a second')
 })
 
+test('one visitor cannot use up the searches, and others are unaffected', async () => {
+  let time = 0
+  const handle = createCatalog({ TMDB_READ_TOKEN: 'x' }, {
+    now: () => time, sleep: async () => {},
+    fetch: async () => new Response(JSON.stringify({ total_pages: 1, results: [] })),
+  })
+  const ask = (ip: string) => handle(new Request('http://localhost/api/search?medium=movies&q=x', { headers: { 'x-vercel-forwarded-for': ip } }))
+  for (let i = 0; i < 400; i++) assert.equal((await ask('a')).status, 200)
+  const refused = await ask('a')
+  assert.equal(refused.status, 429)
+  assert.equal(refused.headers.get('retry-after'), '1')
+  assert.equal(refused.headers.get('cache-control'), 'no-store')
+  assert.equal((await ask('b')).status, 200)
+  time += 1000
+  assert.equal((await ask('a')).status, 200)
+})
+
 test('few studio matches bring in live albums, ordered together', async () => {
   const live = '00000000-0000-4000-8000-000000000002'
   const { search } = setup(url => {
