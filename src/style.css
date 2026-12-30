@@ -170,6 +170,15 @@ footer{position:fixed;bottom:0;inset-inline:0;z-index:5;background:#17181bf7;bor
 .inserted{min-height:0;overflow:hidden;animation:place .26s ease-out;background:#ffda570b;box-shadow:inset 3px 0 var(--yellow)}
 .inserted .number{color:var(--yellow)}
 .library h2{margin:30px 0 12px}
+.acts{display:flex;gap:20px;margin-left:auto;white-space:nowrap}
+.library .toolbar{flex-wrap:wrap;column-gap:20px;row-gap:0}
+.library .filters{margin-bottom:18px}
+.library .search{flex:1 1 220px;width:auto;height:40px}
+.move{display:inline-flex;align-items:center;gap:6px;margin-top:10px;color:var(--yellow);font-size:.95rem}
+.compare .blank{margin-top:40px}
+.compare .blank .primary{margin-top:0}
+.share>img{display:block;width:100%;max-height:52vh;object-fit:contain;border-radius:12px;background:#101113;margin-top:14px}
+.drawing{display:grid;place-items:center;min-height:240px;border-radius:12px;background:#131418;text-align:center;padding:20px}
 .local .text{font-size:inherit;text-decoration:underline;text-underline-offset:3px}
 .local{color:var(--sub);font-size:.875rem;gap:8px;justify-content:center;margin:42px auto 0}
 .resume,.blank{border:1px solid var(--line);padding:22px;border-radius:14px;margin:24px 0}
@@ -279,6 +288,8 @@ form .primary{margin-top:8px;width:100%}
   .imported,.imported div{gap:13px}
   .list-actions{flex-direction:row}
   .extras .text{font-size:.84rem;gap:5px;min-height:44px}
+  .library .search{flex-basis:100%;height:44px}
+  .acts{gap:16px}
   .mark{top:0;left:0;width:36px;height:36px}
   .mark::before{inset:6px}
   .mark svg{width:14px;height:14px}
@@ -315,6 +326,8 @@ form .primary{margin-top:8px;width:100%}
   .dialog-content{padding:18px 21px}
 }
 @media(max-width:390px){
+  .my-list svg{display:none}
+  .menu{gap:14px}
   .total{display:none}
   .extras{margin-left:0;width:100%;justify-content:space-between}
   .tray,.slots{gap:6px}

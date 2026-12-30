@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Download, Upload } from 'lucide-react'
 import { BACKUP_LIMIT, packBackup, readBackup, shelfKey, tabs, type Shelves } from './backup'
+import { download } from './share'
 
 function count(shelves: Shelves) {
   return tabs.map(tab => {
@@ -14,12 +15,8 @@ export function Backup({ load }: { load: () => Shelves }) {
   const [error, setError] = useState('')
 
   function save() {
-    const url = URL.createObjectURL(new Blob([packBackup(load())], { type: 'application/json' }))
-    const link = document.createElement('a')
-    link.href = url
-    link.download = 'slottd-backup-' + new Date().toISOString().slice(0, 10) + '.json'
-    link.click()
-    setTimeout(() => URL.revokeObjectURL(url), 1000)
+    download(new Blob([packBackup(load())], { type: 'application/json' }),
+      'slottd-backup-' + new Date().toISOString().slice(0, 10) + '.json')
   }
 
   async function open(file: File) {

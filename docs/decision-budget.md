@@ -17,6 +17,12 @@ The figures below split at the exact middle. The app now deliberately does not, 
 
 Only the first question may cost an extra comparison, so the maximum for one more title is one above the last column below. In a simulation of 3,000 random placements at each size, the average rose from 4.48 to 4.49 questions for 20 titles, 6.73 to 6.76 for 100 and 8.98 to 9.09 for 500. With 100 titles, 34 different ones served as the opening opponent instead of one.
 
+## Double-checking a finished list
+
+Insertion always compares a new title with both of its final neighbors, so asking about neighbors again adds little. One wrong early answer instead strands a title beside that opponent, with few answers holding it on that side. Double-check asks about those titles against others between a twelfth and a fifth of the list away.
+
+This was simulated with an invented person whose close calls vary and who gives a wrong answer 3% of the time. It is not evidence about real users. For 100 titles, 6.3% of all pairs started out of order. Ten checks brought that to 5.3%, 30 to 4.6% and 100 to 4.0%. The worst misplacement fell from 39 places to 29, 23 and 18. Ten checks took about 27 questions, including placing titles again. Picking pairs by fewest total comparisons barely helped at that size.
+
 ## Starting from scratch versus adding one
 
 A decision with two possible answers supplies at most one bit. There are n! strict orders. A comparison-only method therefore needs at least ceil(log₂(n!)) decisions in the worst case to identify an arbitrary strict order. See the [MIT decision-tree argument](https://live.ocw.mit.edu/courses/6-006-introduction-to-algorithms-spring-2020/cda4cc0c0e626bfbd30bc15fb78c3994_MIT6_006S20_r05.pdf). An exact lower bound need not be attainable.

@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { ArrowUp, Bookmark, BookmarkCheck, Check, ChevronDown, Plus, Upload } from 'lucide-react'
 import { Art } from './Art'
-import { filterCatalog, type BrowseState, type Scope } from './browse'
+import { choices, filterCatalog, type BrowseState, type Scope } from './browse'
 import type { Live } from './live'
 import type { Work } from './types'
 
@@ -32,8 +32,7 @@ export function Catalog({ all, name, live, filters, update, saved, imported, ran
   const shown = new Set(local.map(w => w.id))
   const matches = [...local, ...filterCatalog(live.works, { ...filters, query: '', shuffle: 0, scope: 'popular' }, saved, imported, new Map())
     .filter(w => !shown.has(w.id))]
-  const genres = [...new Set(all.flatMap(w => w.genres ?? []))].sort()
-  const decades = [...new Set(all.filter(w => w.year).map(w => Math.floor(w.year / 10) * 10))].sort((a,b) => b-a)
+  const { genres, decades } = choices(all)
   const more = useRef<HTMLButtonElement>(null)
   const canLoad = limit < matches.length || live.more
   const nextPage = () => {

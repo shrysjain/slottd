@@ -25,6 +25,12 @@ Picks, manual titles, unfinished comparisons and lists persist in localStorage f
 - `npm run test:db` checks the account tables and access rules on a temporary local PostgreSQL, which it removes afterwards.
 - `npm run test:e2e` runs Playwright against the local app, starting the server if needed. Account tests use a separate build with a stand-in for Supabase. It uses Google Chrome when installed under macOS Applications. Otherwise install Chromium with `npx playwright install chromium`.
 
+### Longer lists
+
+Once five titles are ranked, **Double-check** under My rankings asks about pairs a few places apart that were never compared directly. If your answer disagrees with the list, choose which title to move or leave both. It starts with titles held in place by the fewest answers, since that is where one wrong answer leaves them. [src/check.ts](src/check.ts) picks the pairs, and the [ranking analysis](docs/decision-budget.md) has the simulation.
+
+Lists over ten titles can be searched or filtered by genre and decade. **Share** makes an image of the top ten, using the current filter, and copies it as text. It also saves movies as a CSV to import into a Letterboxd list, which keeps the order.
+
 ### Live search
 
 Put a free [TMDB](https://www.themoviedb.org/settings/api) read access token in `.env.local` as `TMDB_READ_TOKEN` and restart. Without it, movies and shows still search the built-in catalog. Albums use MusicBrainz and need no key.

@@ -1,13 +1,17 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { ArrowLeft, ArrowRight, Compass, Upload, ChevronRight, CircleHelp, CircleUser, Clapperboard, Equal,
   ListOrdered, Music2, Plus, Search, Shuffle, SkipForward, Tv, Undo2, X,
-  Trash2, RotateCcw, HardDrive, Bookmark, ExternalLink } from 'lucide-react'
+  Trash2, RotateCcw, HardDrive, Bookmark, ExternalLink, ChevronDown, ListChecks, Share2 } from 'lucide-react'
 import { createRoot } from 'react-dom/client'
 import { movies, shows } from './screen'
 import { Art } from './Art'
 import { Catalog } from './Catalog'
 import { ImportMovies } from './ImportMovies'
-import { defaultBrowse, fold, notes, type BrowseState } from './browse'
+import { CheckView, ROUND, type Check } from './CheckView'
+import { confirm, nextPair, repair, stands, unconfirm } from './check'
+import { SharePanel } from './SharePanel'
+import { numbered } from './share'
+import { choices, defaultBrowse, fold, matcher, notes, type BrowseState } from './browse'
 import { found, useLiveSearch } from './live'
 import { indexWorks, isLive } from './identity'
 import { albums } from './albums'
@@ -28,7 +32,7 @@ const media = {
   music: { label: 'Music', name: 'album', icon: Music2, works: [...albums, ...albumExtras] },
 }
 type Medium = keyof typeof media
-type Modal = 'import' | 'backup' | 'account' | 'conflict' | 'help' | 'add' | 'reset' | Work
+type Modal = 'share' | 'import' | 'backup' | 'account' | 'conflict' | 'help' | 'add' | 'reset' | Work
 const keys = Object.keys(media) as Medium[]
 function current(): Medium {
   return keys.find(key => location.hash === '#' + key) ?? 'movies'
@@ -44,6 +48,7 @@ function App() {
   return <Library key={tab} tab={tab} />
 }
 
+const noFind = { query: '', genre: '', decade: '' }
 const browseMemory = new Map<Medium, BrowseState>()
 const scrollMemory = new Map<Medium, number>()
 
@@ -78,6 +83,8 @@ function Library({ tab }: { tab: Medium }) {
   const [filters, setFilters] = useState<BrowseState>(browseMemory.get(tab) ?? defaultBrowse)
   const [lastImport, setLastImport] = useState<{before: Shelf, count: number}>()
   const [showSaved, setShowSaved] = useState(24)
+  const [find, setFind] = useState(noFind)
+  const [check, setCheck] = useState<Check>()
   const { query } = filters
   function update(next: Partial<BrowseState>) {
     const settings = { ...filters, limit:24, ...next }
@@ -151,6 +158,39 @@ function Library({ tab }: { tab: Medium }) {
     setShelf(readShelf(tab))
   }), [tab])
 
+  function advance(from: Check, next: Partial<Check> = {}) {
+    setCheck({ count: from.count, moved: from.moved, shown: from.shown, ...next })
+  }
+  function answerCheck(id: string) {
+    if (!check?.pair) return
+    if (id === check.pair.lower) setCheck({ ...check, conflict: true, note: undefined })
+    else {
+      change(confirm(list, check.pair))
+      advance(check, { count: check.count + 1, back: check })
+    }
+  }
+  function undoCheck() {
+    if (!check) return
+    if (check.conflict) return setCheck({ ...check, conflict: false })
+    const { back } = check
+    if (!back) return
+    change(back.repairing ? undo(s) : unconfirm(list, back.pair!))
+    setCheck(back)
+  }
+  useEffect(() => {
+    if (!check || check.over || mode === 'compare') return
+    if (mode !== 'list' || paused) return setCheck(undefined)
+    if (check.repairing) {
+      const placed = round?.placed
+      if (!placed) return setCheck({ ...check, repairing: false })
+      return advance(check, { count: check.count + 1, moved: check.moved + 1, back: check,
+        note: get(placed).title + ' is now #' + ranks.get(placed) + '.' })
+    }
+    if (stands(list.groups, check.pair)) return
+    const pair = check.count < ROUND ? nextPair(list.groups, list.decisions, check.shown) : undefined
+    setCheck({ ...check, conflict: false, pair, over: !pair, shown: pair ? [...check.shown, pair] : check.shown })
+  }, [check, s])
+
   function browse() {
     if (mode === 'pick') {
       update(defaultBrowse)
@@ -176,7 +216,7 @@ function Library({ tab }: { tab: Medium }) {
     if (fresh && round?.placed) {
       document.querySelector('.insert-slot')?.scrollIntoView({ block: 'nearest' })
     }
-  }, [mode, session?.steps.length])
+  }, [mode, session?.steps.length, check?.pair, check?.conflict, check?.over])
   useEffect(() => {
     const keydown = (event: KeyboardEvent) => {
       if (event.key === '/' && !event.metaKey && !event.ctrlKey && !modal &&
@@ -204,6 +244,23 @@ function Library({ tab }: { tab: Medium }) {
     window.addEventListener('keydown', keydown)
     return () => window.removeEventListener('keydown', keydown)
   }, [s, modal])
+  useEffect(() => {
+    if (mode !== 'list' || modal || !check?.pair || check.over) return
+    const { upper, lower, reversed } = check.pair
+    const keydown = (event: KeyboardEvent) => {
+      if (event.repeat || event.metaKey || event.ctrlKey || event.altKey) return
+      const key = event.key.toLowerCase()
+      if (key === 'u') undoCheck()
+      else if (check.conflict) return
+      else if (key === 'arrowleft') answerCheck(reversed ? lower : upper)
+      else if (key === 'arrowright') answerCheck(reversed ? upper : lower)
+      else if (key === 's') advance(check)
+      else return
+      event.preventDefault()
+    }
+    window.addEventListener('keydown', keydown)
+    return () => window.removeEventListener('keydown', keydown)
+  }, [check, s, modal])
   useEffect(() => {
     if (!message) return
     const timer = setTimeout(() => setMessage(''), 2700)
@@ -343,6 +400,18 @@ function Library({ tab }: { tab: Medium }) {
           </main>
   }
 
+  function checkView() {
+    const canUndo = !!check!.conflict || !!check!.back && (!check!.back.repairing || (session?.steps.length ?? 0) > 1)
+    return <CheckView {...{ get, ranks, heading }} check={check!} pick={answerCheck}
+      fix={id => {
+        setCheck({ ...check!, repairing: true })
+        change(repair(list, check!.pair!, id))
+      }}
+      pass={() => advance(check!)} leave={() => advance(check!, { count: check!.count + 1 })}
+      undo={canUndo ? undoCheck : undefined}
+      again={() => advance({ ...check!, count: 0, moved: 0 })} done={() => setCheck(undefined)}/>
+  }
+
   function listView() {
     const first = !saved.length && !paused
     const placed = fresh && round?.placed
@@ -355,6 +424,12 @@ function Library({ tab }: { tab: Medium }) {
     }
     // Imports can leave hundreds of titles waiting, so the next one stays in reach.
     const next = !paused && !initial ? list.unranked[0] : undefined
+    const options = choices(saved.map(get))
+    const long = saved.length > 10 && !paused
+    const fits = matcher(long ? find : noFind)
+    const waiting = list.unranked.filter(id => fits(get(id)))
+    const finding = long && !!(find.query.trim() || find.genre || find.decade)
+    const matching = ranked.filter(id => fits(get(id))).length
     return <><main className={'focus library' + (next ? ' queued' : '')}>
       <div className="list-top">
         <h1 tabIndex={-1} ref={heading}>My {name} rankings</h1>
@@ -374,11 +449,38 @@ function Library({ tab }: { tab: Medium }) {
         <button className="primary" onClick={goPick}>Pick {name}s<ArrowRight size={18}/></button>
       </div>}
       {!paused && !first && <div className="toolbar">
-        <span role="status">{placed ? get(placed).title + ' placed #' + number : ranked.length + ' ranked'}</span>
-        {session && session.steps.length > 1 &&
-          <button className="text" onClick={() => change(undo(s))}><Undo2 size={17}/>Undo</button>}
+        <span role="status">{placed ? get(placed).title + ' placed #' + number :
+          (finding ? matching.toLocaleString() + ' of ' : '') + ranked.length.toLocaleString() + ' ranked'}</span>
+        <div className="acts">
+          {session && session.steps.length > 1 &&
+            <button className="text" onClick={() => change(undo(s))}><Undo2 size={17}/>Undo</button>}
+          {list.groups.length > 4 && <button className="text" onClick={() => setCheck({ count: 0, moved: 0, shown: [] })}><ListChecks size={17}/>Double-check</button>}
+          {matching > 0 && <button className="text" onClick={() => setModal('share')}><Share2 size={16}/>Share</button>}
+        </div>
       </div>}
-      {list.groups.map(group => group.map(id => {
+      {long && <div className="filters">
+        <label className="search">
+          <Search size={18}/>
+          <input type="search" ref={input} aria-label="Search my rankings" placeholder="Search my rankings" value={find.query}
+            onChange={e => setFind({ ...find, query: e.target.value })}/>
+          {!find.query && <kbd>/</kbd>}
+        </label>
+        {!!options.genres.length && <label className="filter">
+          <select aria-label="Genre" value={find.genre} onChange={e => setFind({ ...find, genre: e.target.value })}>
+            <option value="">Genre</option>
+            {options.genres.map(g => <option key={g}>{g}</option>)}
+          </select><ChevronDown size={15}/>
+        </label>}
+        <label className="filter">
+          <select aria-label="Decade" value={find.decade} onChange={e => setFind({ ...find, decade: e.target.value })}>
+            <option value="">Decade</option>
+            {options.decades.map(d => <option value={d} key={d}>{d}s</option>)}
+          </select><ChevronDown size={15}/>
+        </label>
+      </div>}
+      {finding && !matching && !waiting.length && <p className="online">Nothing in your list matches.
+        <button className="text" onClick={() => setFind(noFind)}>Clear</button></p>}
+      {list.groups.map(group => group.filter(id => fits(get(id))).map(id => {
         const work = get(id)
         return <div key={id} className={placed === id ? 'insert-slot' : undefined}>
           <button className={'rank-row' + (placed === id ? ' inserted' : '')}
@@ -391,17 +493,17 @@ function Library({ tab }: { tab: Medium }) {
           </button>
         </div>
       }))}
-      {!!list.unranked.length && <>
-        <div className="saved-head"><h2>Unranked <span>{list.unranked.length}</span></h2>
+      {!!waiting.length && <>
+        <div className="saved-head"><h2>Unranked <span>{waiting.length}</span></h2>
           {!paused && initial && list.unranked.length > 1 && <button className="text" onClick={() =>
             change(begin(list, list.unranked.slice(0, 3)))}>Compare saved picks <ArrowRight size={16}/></button>}
         </div>
-        {list.unranked.slice(0,showSaved).map(id => <button className="later" key={id} onClick={() => setModal(get(id))}>
+        {waiting.slice(0,showSaved).map(id => <button className="later" key={id} onClick={() => setModal(get(id))}>
           <span className="mini"><Art work={get(id)}/></span>
           <span className="info"><span className="title">{get(id).title}</span><span className="meta">{notes(get(id))}</span></span>
           <ChevronRight size={19}/>
         </button>)}
-        {list.unranked.length > showSaved && <button className="outline more" onClick={() =>
+        {waiting.length > showSaved && <button className="outline more" onClick={() =>
           setShowSaved(showSaved + 48)}>Show more saved</button>}
       </>}
       <div className="local"><HardDrive size={16}/>{error ? 'Changes could not be saved' : signedIn ? syncText(account) : 'Saved in this browser'}
@@ -465,7 +567,7 @@ function Library({ tab }: { tab: Medium }) {
         <button className={'my-list explore' + (mode === 'pick' ? ' active' : '')} onClick={browse}>
           <Compass size={18}/>Browse</button>
         <button className={'my-list' + (mode === 'list' ? ' active' : '')}
-          onClick={() => change({ ...s, mode: 'list' })}><ListOrdered size={19}/>My rankings</button>
+          onClick={() => { setCheck(undefined); change({ ...s, mode: 'list' }) }}><ListOrdered size={19}/>My rankings</button>
         {accountsEnabled && <button className={'icon account' + (signedIn ? ' active' : '')} title="Account"
           aria-label={conflict || account.notice ? 'Account, needs attention' : 'Account'} onClick={() => setModal('account')}>
           <CircleUser size={22}/>{(conflict || account.notice) && <i/>}</button>}
@@ -477,7 +579,7 @@ function Library({ tab }: { tab: Medium }) {
       <span>Your account has a different {name} order.</span>
       <button className="text" onClick={() => setModal('conflict')}>Choose one <ArrowRight size={16}/></button>
     </div>}
-    {mode === 'pick' ? pickView() : mode === 'compare' ? compareView() : listView()}
+    {mode === 'pick' ? pickView() : mode === 'compare' ? compareView() : check && !paused ? checkView() : listView()}
     {modal === 'import' && <Dialog title="Import Letterboxd" close={close}>
       <ImportMovies shelf={list} works={all} commit={(next,count) => {
         if (!change(next, true)) return false
@@ -488,6 +590,11 @@ function Library({ tab }: { tab: Medium }) {
         close()
         return true
       }}/>
+    </Dialog>}
+    {modal === 'share' && <Dialog title="Share your ranking" close={close}>
+      <SharePanel music={music} letterboxd={tab === 'movies'}
+        entries={numbered(list.groups, get, matcher(find))}
+        subject={[find.decade && find.decade + 's', find.genre.toLowerCase(), name + 's'].filter(Boolean).join(' ') + (find.query.trim() ? ' for “' + find.query.trim() + '”' : '')}/>
     </Dialog>}
     {modal === 'account' && <Dialog title={signedIn ? 'Your account' : 'Sync your lists'} close={close}>
       <AccountPanel backup={() => setModal('backup')} help={() => setModal('help')}
@@ -515,6 +622,8 @@ function Library({ tab }: { tab: Medium }) {
       <p>Start with two or three titles from one tab. Each tab has its own ranking. Browse popular titles, use the bookmark to save more for later, or add your own.</p>
       <h3>Choose between two</h3>
       <p>Tap the one you prefer. Rank equally shares a place. Skip tries a different pair or saves a title for later.</p>
+      <h3>Double-check</h3>
+      <p>One quick answer can put a title in the wrong spot. With five or more ranked, Double-check asks new pairs from your list and lets you move anything that looks wrong.</p>
       <h3>Make it yours</h3>
       <p>Tap a ranked title to see your decisions or place it again. New titles fit between existing ones. {signedIn ? 'Lists sync to your account.' : 'Lists stay in this browser.'} Artwork loads from external image providers.</p>
       <h3>Where titles come from</h3>
