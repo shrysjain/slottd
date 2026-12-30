@@ -7,17 +7,21 @@ Slottd works without an account. With a Supabase project connected, people can s
 1. Create a project at [supabase.com](https://supabase.com/dashboard).
 2. Open **SQL Editor**, paste [the migration](../supabase/migrations/20261230000000_shelves.sql) and run it once.
 3. Open **Authentication > URL Configuration**. Set the Site URL to `http://127.0.0.1:5173/` and add `http://127.0.0.1:5173/**` to Redirect URLs. Add your real address when you publish.
-4. Open the **Magic link** email template under Authentication and point its link here:
+4. Copy `.env.example` to `.env.local`. Fill in the project URL and the key that starts with `sb_publishable_`, both under **Settings > API Keys** or **Connect**. Never use a secret key here, and never give a private value a name starting with `VITE_`, since those are published with the site.
+5. Restart `npm run dev`. An account button appears in the header.
+
+Open the sign-in email in the same browser that asked for it. Supabase's default link only works there.
+
+## Before inviting anyone
+
+Supabase's built-in email [only reaches members of your Supabase team, at two messages an hour](https://supabase.com/docs/guides/auth/auth-smtp). That is enough to try it yourself. For real users:
+
+1. Add an email provider under **Authentication > Emails > SMTP Settings**. The templates can only be edited after this.
+2. In both the **Magic link or OTP** and **Confirm sign up** templates, point the link here so it works on any device:
 
    ```html
    <a href="{{ .RedirectTo }}?token_hash={{ .TokenHash }}&type=email">Sign in to Slottd</a>
    ```
-
-   A first-time address may receive the **Confirm sign up** template instead, so make the same change there.
-5. Copy `.env.example` to `.env.local`. Fill in the project URL and the key that starts with `sb_publishable_`, both under **Settings > API Keys** or **Connect**. Never use a secret key here.
-6. Restart `npm run dev`. An account button appears in the header.
-
-Supabase's built-in email [only reaches members of your Supabase team, at two messages an hour](https://supabase.com/docs/guides/auth/auth-smtp). That is enough to try it yourself. Add a custom SMTP provider before inviting anyone.
 
 ## How sync behaves
 
