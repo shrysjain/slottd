@@ -16,7 +16,7 @@ Pushing to `main` deploys the site once the GitHub repository is connected. [ver
 
    Do not upload the whole file. `SUPABASE_DB_PASSWORD` is only for working on the database, and the site never needs it.
 3. Deploy, then add the domain under **Settings > Domains**. Vercel shows the DNS record to create.
-4. In Supabase, open **Authentication > URL Configuration**. Set the Site URL to the new address and add it to Redirect URLs, ending in `/**`. Repeat this whenever the domain changes. Lists of people who are not signed in stay with the old address, so ask them to sign in or back up first.
+4. In Supabase, open **Authentication > URL Configuration**. Set the Site URL to the new address and add it to Redirect URLs, ending in `/**`. Repeat this whenever the domain changes, and update the addresses in [index.html](../index.html) so link previews keep working. Lists of people who are not signed in stay with the old address, so ask them to sign in or back up first.
 
 Changing an environment variable takes effect on the next deploy.
 
