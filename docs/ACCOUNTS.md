@@ -17,10 +17,11 @@ Open the sign-in email in the same browser that asked for it. Supabase's default
 Supabase's built-in email [only reaches members of your Supabase team, at two messages an hour](https://supabase.com/docs/guides/auth/auth-smtp). That is enough to try it yourself. For real users:
 
 1. Add an email provider under **Authentication > Emails > SMTP Settings**. The templates can only be edited after this.
-2. In both the **Magic link or OTP** and **Confirm sign up** templates, point the link here so it works on any device:
+   Slottd uses Resend for `slottd.shrysjain.me`, with a key that can only send from that address.
+2. Paste [the email design](../supabase/templates/sign-in.html) into both the **Magic link or OTP** and **Confirm sign up** templates, with the subject `Sign in to Slottd`. Supabase does not read this file, so paste it again after changing it. Keep its link exactly as written, since that is what makes it work on any device:
 
-   ```html
-   <a href="{{ .RedirectTo }}?token_hash={{ .TokenHash }}&type=email">Sign in to Slottd</a>
+   ```
+   {{ .RedirectTo }}?token_hash={{ .TokenHash }}&type=email
    ```
 
 ## How sync behaves
