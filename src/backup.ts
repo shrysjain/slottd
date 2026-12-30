@@ -36,7 +36,7 @@ function id(value: unknown) {
 
 // Rebuild each record field by field. Files come from outside the app, so
 // nothing unknown is kept, including image or link addresses on custom titles.
-function readShelf(value: unknown): Shelf {
+export function cleanShelf(value: unknown): Shelf {
   if (!isObject(value)) throw bad()
   const custom = array(value.custom, (w): Work => {
     if (!isObject(w) || !Number.isInteger(w.year)) throw bad()
@@ -64,7 +64,7 @@ export function readBackup(json: string): { shelves: Shelves; date: string } {
   if (!isObject(data) || data.app !== 'slottd' || !isObject(data.lists)) throw bad()
   if (data.version !== 1) throw new Error('This backup comes from a newer version of Slottd.')
   const { lists } = data
-  const shelves = Object.fromEntries(tabs.map(tab => [tab, readShelf(lists[tab])])) as Shelves
+  const shelves = Object.fromEntries(tabs.map(tab => [tab, cleanShelf(lists[tab])])) as Shelves
   const date = new Date(String(data.date))
   return { shelves, date: Number.isNaN(date.getTime()) ? '' : date.toLocaleDateString() }
 }

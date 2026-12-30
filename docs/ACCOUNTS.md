@@ -1,0 +1,36 @@
+# Accounts and sync
+
+Slottd works without an account. With a Supabase project connected, people can sign in by email and keep Movies, Shows and Music on every device.
+
+## Connect a project
+
+1. Create a project at [supabase.com](https://supabase.com/dashboard).
+2. Open **SQL Editor**, paste [the migration](../supabase/migrations/20261230000000_shelves.sql) and run it once.
+3. Open **Authentication > URL Configuration**. Set the Site URL to `http://127.0.0.1:5173/` and add `http://127.0.0.1:5173/**` to Redirect URLs. Add your real address when you publish.
+4. Open the **Magic link** email template under Authentication and point its link here:
+
+   ```html
+   <a href="{{ .RedirectTo }}?token_hash={{ .TokenHash }}&type=email">Sign in to Slottd</a>
+   ```
+
+   A first-time address may receive the **Confirm sign up** template instead, so make the same change there.
+5. Copy `.env.example` to `.env.local`. Fill in the project URL and the key that starts with `sb_publishable_`, both under **Settings > API Keys** or **Connect**. Never use a secret key here.
+6. Restart `npm run dev`. An account button appears in the header.
+
+Supabase's built-in email [only reaches members of your Supabase team, at two messages an hour](https://supabase.com/docs/guides/auth/auth-smtp). That is enough to try it yourself. Add a custom SMTP provider before inviting anyone.
+
+## How sync behaves
+
+- Each tab is saved with a revision number. The database refuses a save based on an older revision, so a device never overwrites changes it has not seen.
+- Changes made on one device only, or a new order on one and bookmarks on the other, combine without asking.
+- If both devices changed the order, Slottd asks which to keep. Titles found only in the other list go to Unranked.
+- A comparison in progress is never interrupted. That tab syncs when it ends.
+- Changes save about a second and a half after an edit. Other devices check when they are opened or brought to the front.
+- Signing out removes the lists from the browser and warns about anything unsent. If a session expires instead, unsent changes are kept for that person even if someone else signs in.
+- Deleting the account removes the login and synced lists. The copy in the current browser stays.
+
+## Where things live
+
+[account.ts](../src/account.ts) handles sign-in and timing and is the only app file that calls Supabase. [sync.ts](../src/sync.ts) and [merge.ts](../src/merge.ts) decide what to save and have no network code, so another sign-in provider such as Clerk could replace the first file alone, with matching changes to the database rules.
+
+Sync has been tested against a stand-in for the Supabase API and the database rules against plain PostgreSQL. It has not yet run against a live project.

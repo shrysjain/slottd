@@ -16,13 +16,14 @@ The tabs rank films, whole series and albums independently. **Browse** holds abo
 
 Export your data from Letterboxd on desktop, then choose **Import Letterboxd** in Movies and select the ZIP or one CSV. The file is read in the browser. The app shows every match before saving. Films without a match become text-only entries. A title that is one year off is labeled **Close match**, since catalogs disagree on release years. Star ratings are ignored. Imported films start unranked and never move existing placements. The [parser](src/letterboxd.ts) and [matching rules](src/importPlan.ts) are separate from the interface.
 
-Picks, manual titles, unfinished comparisons and lists persist in localStorage for this browser and origin. Use the same address and port between visits. Clearing site data erases the library, so use **Back up** under My rankings to download all three tabs as one file. Restoring replaces the current lists after confirmation. Unfinished comparisons are not included. Use one window at a time. This prototype has no accounts, sync or analytics. The catalog is a saved snapshot. The [ranking module](src/ranking.ts) narrows the open positions in an ordered list, and the [library module](src/library.ts) preserves the previous state for undo or cancellation.
+Picks, manual titles, unfinished comparisons and lists persist in localStorage for this browser and origin. Use the same address and port between visits. Clearing site data erases the library, so use **Back up** under My rankings to download all three tabs as one file. Restoring replaces the current lists after confirmation. Unfinished comparisons are not included. Other open windows update when a list changes. Accounts and sync are optional and stay hidden until you [connect a Supabase project](docs/ACCOUNTS.md). There are no analytics. The catalog is a saved snapshot. The [ranking module](src/ranking.ts) narrows the open positions in an ordered list, and the [library module](src/library.ts) preserves the previous state for undo or cancellation.
 
 ### Checks
 
 - `npm test` exercises the insertion algorithm, ties, skips, undo, re-ranking, Letterboxd parsing and matching, filters and backups.
 - `npm run build` type-checks the app and produces the static build in `dist/`.
-- `npm run test:e2e` runs Playwright against the local app, starting the server if needed. It uses Google Chrome when installed under macOS Applications. Otherwise install Chromium with `npx playwright install chromium`.
+- `npm run test:db` checks the account tables and access rules on a temporary local PostgreSQL, which it removes afterwards.
+- `npm run test:e2e` runs Playwright against the local app, starting the server if needed. Account tests use a separate build with a stand-in for Supabase. It uses Google Chrome when installed under macOS Applications. Otherwise install Chromium with `npx playwright install chromium`.
 
 ### Fixture credits and scope
 

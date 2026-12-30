@@ -54,7 +54,7 @@ export function Backup({ load }: { load: () => Shelves }) {
     </div>
   </>
   return <>
-    <p>Your lists live only in this browser. Download a copy to keep them safe or move them to another device.</p>
+    <p>Download a copy of all three lists to keep them safe or move them to another browser.</p>
     <div className="dialog-actions">
       <button className="primary" onClick={save}><Download size={18}/>Download backup</button>
       <label className="outline file"><Upload size={17}/>Restore

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { ArrowLeft, ArrowRight, Compass, Upload, ChevronRight, CircleHelp, Clapperboard, Equal,
+import { ArrowLeft, ArrowRight, Compass, Upload, ChevronRight, CircleHelp, CircleUser, Clapperboard, Equal,
   ListOrdered, Music2, Plus, Search, Shuffle, SkipForward, Tv, Undo2, X,
   Trash2, RotateCcw, HardDrive, Bookmark, ExternalLink } from 'lucide-react'
 import { createRoot } from 'react-dom/client'
@@ -12,7 +12,10 @@ import { defaultBrowse, fold, notes, type BrowseState } from './browse'
 import { albums } from './albums'
 import { albumExtras } from './albumExtras'
 import { Backup } from './BackupPanel'
-import { shelfKey, type Shelves } from './backup'
+import type { Shelves } from './backup'
+import { accountsEnabled, useAccount } from './account'
+import { AccountPanel, ConflictPanel, syncText } from './AccountPanel'
+import { onShelfChange, readShelf, writeShelf } from './store'
 import { begin, cancel, choose, empty, postpone, remove, resolved, undo, type Shelf } from './library'
 import { pivot, type Vote } from './ranking'
 import type { Work } from './types'
@@ -28,7 +31,7 @@ const media = {
   music: { label: 'Music', name: 'album', icon: Music2, works: [...albums, ...albumExtras] },
 }
 type Medium = keyof typeof media
-type Modal = 'import' | 'backup' | 'help' | 'add' | 'reset' | Work
+type Modal = 'import' | 'backup' | 'account' | 'conflict' | 'help' | 'add' | 'reset' | Work
 const keys = Object.keys(media) as Medium[]
 function current(): Medium {
   return keys.find(key => location.hash === '#' + key) ?? 'movies'
@@ -64,15 +67,13 @@ function Dialog({ title, close, children }: { title: string; close: () => void; 
   </dialog>
 }
 
-function readShelf(key: string): Shelf {
-  try { return JSON.parse(localStorage.getItem(key) ?? 'null') ?? empty }
-  catch { return empty }
-}
-
 function Library({ tab }: { tab: Medium }) {
   const { name, works } = media[tab]
-  const storageKey = shelfKey(tab)
-  const [s, setShelf] = useState<Shelf>(() => readShelf(storageKey))
+  const [s, setShelf] = useState<Shelf>(() => readShelf(tab))
+  const account = useAccount()
+  const signedIn = account.status === 'in'
+  useEffect(() => { if (account.link) setModal('account') }, [account.link])
+  const conflict = account.conflicts[tab]
   const [error, setError] = useState(false)
   const [modal, setModal] = useState<Modal>()
   const [filters, setFilters] = useState<BrowseState>(browseMemory.get(tab) ?? defaultBrowse)
@@ -112,7 +113,7 @@ function Library({ tab }: { tab: Medium }) {
 
   function change(next: Shelf, requireSave = false) {
     try {
-      localStorage.setItem(storageKey, JSON.stringify(next))
+      writeShelf(tab, next)
       setError(false)
     } catch {
       if (requireSave) return false
@@ -125,6 +126,14 @@ function Library({ tab }: { tab: Medium }) {
     if (s.mode !== next.mode) close()
     return true
   }
+
+  // Account sync or another window replaced this list.
+  useEffect(() => onShelfChange((changed, origin) => {
+    if (changed !== tab || origin === 'app') return
+    setLastImport(undefined)
+    setFresh(false)
+    setShelf(readShelf(tab))
+  }), [tab])
 
   function browse() {
     if (mode === 'pick') {
@@ -380,7 +389,8 @@ function Library({ tab }: { tab: Medium }) {
         {list.unranked.length > showSaved && <button className="outline more" onClick={() =>
           setShowSaved(showSaved + 48)}>Show more saved</button>}
       </>}
-      <div className="local"><HardDrive size={16}/>{error ? 'Changes could not be saved' : 'Saved in this browser'}
+      <div className="local"><HardDrive size={16}/>{error ? 'Changes could not be saved' : signedIn ? syncText(account) : 'Saved in this browser'}
+        {accountsEnabled && account.status === 'out' && <button className="text" onClick={() => setModal('account')}>Sign in to sync</button>}
         <button className="text" onClick={() => setModal('backup')}>Back up</button></div>
     </main>
     {next && <footer><div className="wrap tray queue">
@@ -441,10 +451,17 @@ function Library({ tab }: { tab: Medium }) {
           <Compass size={18}/>Browse</button>
         <button className={'my-list' + (mode === 'list' ? ' active' : '')}
           onClick={() => change({ ...s, mode: 'list' })}><ListOrdered size={19}/>My rankings</button>
-        <button className="icon" aria-label="How it works" title="How it works" onClick={() => setModal('help')}><CircleHelp size={21}/></button>
+        {accountsEnabled && <button className={'icon account' + (signedIn ? ' active' : '')} title="Account"
+          aria-label={conflict || account.notice ? 'Account, needs attention' : 'Account'} onClick={() => setModal('account')}>
+          <CircleUser size={22}/>{(conflict || account.notice) && <i/>}</button>}
+        <button className={'icon help' + (accountsEnabled ? ' extra' : '')} aria-label="How it works" title="How it works" onClick={() => setModal('help')}><CircleHelp size={21}/></button>
       </div>
     </div></header>
     {error && <div role="alert" className="error">Storage unavailable. Changes may be lost when you leave this tab.</div>}
+    {conflict && !paused && <div className="wrap clash" role="status">
+      <span>Your account has a different {name} order.</span>
+      <button className="text" onClick={() => setModal('conflict')}>Choose one <ArrowRight size={16}/></button>
+    </div>}
     {mode === 'pick' ? pickView() : mode === 'compare' ? compareView() : listView()}
     {modal === 'import' && <Dialog title="Import Letterboxd" close={close}>
       <ImportMovies shelf={list} works={all} commit={(next,count) => {
@@ -457,8 +474,18 @@ function Library({ tab }: { tab: Medium }) {
         return true
       }}/>
     </Dialog>}
+    {modal === 'account' && <Dialog title={signedIn ? 'Your account' : 'Sync your lists'} close={close}>
+      <AccountPanel backup={() => setModal('backup')} help={() => setModal('help')}
+        review={conflict ? () => setModal('conflict') : undefined}/>
+    </Dialog>}
+    {modal === 'conflict' && conflict && <Dialog title="Which order is right?" close={close}>
+      <ConflictPanel tab={tab} conflict={conflict} title={id => {
+        const custom = [...conflict.mine.custom, ...conflict.theirs.custom].find(w => w.id === id)
+        return custom?.title ?? get(id).title
+      }} done={close}/>
+    </Dialog>}
     {modal === 'backup' && <Dialog title="Back up your lists" close={close}>
-      <Backup load={() => ({ ...Object.fromEntries(keys.map(key => [key, readShelf(shelfKey(key))])), [tab]: s }) as Shelves}/>
+      <Backup load={() => ({ ...Object.fromEntries(keys.map(key => [key, readShelf(key)])), [tab]: s }) as Shelves}/>
     </Dialog>}
     {modal === 'add' && <Dialog title={'Add ' + (music ? 'an ' : 'a ') + name} close={close}>
       <form onSubmit={e => {e.preventDefault(); addManual(new FormData(e.currentTarget))}}>
@@ -474,12 +501,12 @@ function Library({ tab }: { tab: Medium }) {
       <h3>Choose between two</h3>
       <p>Tap the one you prefer. Rank equally shares a place. Skip tries a different pair or saves a title for later.</p>
       <h3>Make it yours</h3>
-      <p>Tap a ranked title to see your decisions or place it again. New titles fit between existing ones. Lists stay in this browser. Additional artwork loads from external image providers.</p>
+      <p>Tap a ranked title to see your decisions or place it again. New titles fit between existing ones. {signedIn ? 'Lists sync to your account.' : 'Lists stay in this browser.'} Additional artwork loads from external image providers.</p>
       <button className="text" onClick={() => setModal('backup')}><HardDrive size={16}/>Back up or restore</button>
       <button className="text danger" onClick={() => setModal('reset')}><Trash2 size={16}/>Reset this tab</button>
     </Dialog>}
     {modal === 'reset' && <Dialog title={'Reset ' + media[tab].label + '?'} close={close}>
-      <p>This clears your {name} picks, manual additions and rankings in this browser. Your other tabs stay as they are.</p>
+      <p>This clears your {name} picks, manual additions and rankings {signedIn ? 'here and in your account' : 'in this browser'}. Your other tabs stay as they are.</p>
       <div className="dialog-actions"><button className="outline" onClick={close}>Cancel</button>
         <button className="primary" onClick={() => { change(empty); update(defaultBrowse); scrollMemory.set(tab,0); window.scrollTo(0,0); close() }}>Reset this tab</button>
       </div>
